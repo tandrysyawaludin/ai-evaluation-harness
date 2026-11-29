@@ -534,7 +534,8 @@ def build_per_category(gold, records_a, records_b):
 
 
 def build_per_difficulty(gold, records_a, records_b):
-    """Per-difficulty accuracy with a Wilson 95% CI per system.
+    """Per-difficulty accuracy with a Wilson 95% CI per system, plus a
+    paired bootstrap 95% CI for the B − A accuracy difference.
 
     Same argument as the per-category table, which already carries
     CIs: a difficulty's headline percentage overstates how much is
@@ -544,6 +545,16 @@ def build_per_difficulty(gold, records_a, records_b):
     sorts after those, alphabetically, rather than crashing the
     report. Records must align with gold by id, as in
     build_per_category.
+
+    The per-difficulty difference CI is the paired version of the
+    headline difference CI in `comparison`: the two systems answer
+    the same questions, so the paired interval on the per-question
+    differences is narrower than the two Wilson intervals would
+    suggest, and an interval that excludes 0 is evidence B really is
+    better (or worse) than A *at that difficulty*, not just overall.
+    Each difficulty's bootstrap uses a deterministic seed (123 plus
+    its position in the difficulty order), so repeated runs
+    reproduce the same interval.
     """
     if len(records_a) != len(records_b) or len(records_a) != len(gold):
         raise ValueError(
@@ -557,22 +568,31 @@ def build_per_difficulty(gold, records_a, records_b):
                 f"misaligned with gold ({item['id']} vs {ra['id']} / "
                 f"{rb['id']})")
     difficulty_order = {"easy": 0, "medium": 1, "hard": 2}
-    by_diff = defaultdict(lambda: {"n": 0, "a": 0, "b": 0})
+    by_diff = defaultdict(lambda: {"n": 0, "a": 0, "b": 0, "a_flags": [],
+                                   "b_flags": []})
     for item, ra, rb in zip(gold, records_a, records_b):
         d = by_diff[item["difficulty"]]
         d["n"] += 1
         d["a"] += int(ra["execution_correct"])
         d["b"] += int(rb["execution_correct"])
-    return {diff: {"n": v["n"],
-                   "system_a_correct": v["a"],
-                   "system_b_correct": v["b"],
-                   "system_a_accuracy": v["a"] / v["n"],
-                   "system_b_accuracy": v["b"] / v["n"],
-                   "system_a_wilson_95ci": wilson_interval(v["a"], v["n"]),
-                   "system_b_wilson_95ci": wilson_interval(v["b"], v["n"])}
-            for diff, v in sorted(
-                by_diff.items(),
-                key=lambda kv: (difficulty_order.get(kv[0], 99), kv[0]))}
+        d["a_flags"].append(int(ra["execution_correct"]))
+        d["b_flags"].append(int(rb["execution_correct"]))
+    out = {}
+    ordered = sorted(by_diff.items(),
+                     key=lambda kv: (difficulty_order.get(kv[0], 99), kv[0]))
+    for i, (diff, v) in enumerate(ordered):
+        diff_ci = bootstrap_diff_ci(v["a_flags"], v["b_flags"],
+                                    seed=123 + i)
+        out[diff] = {"n": v["n"],
+                     "system_a_correct": v["a"],
+                     "system_b_correct": v["b"],
+                     "system_a_accuracy": v["a"] / v["n"],
+                     "system_b_accuracy": v["b"] / v["n"],
+                     "system_a_wilson_95ci": wilson_interval(v["a"], v["n"]),
+                     "system_b_wilson_95ci": wilson_interval(v["b"], v["n"]),
+                     "difference_b_minus_a": (v["b"] - v["a"]) / v["n"],
+                     "difference_bootstrap_95ci": diff_ci}
+    return out
 
 
 def build_stratified_accuracy(per_difficulty):
@@ -1240,13 +1260,25 @@ def render_report(res, failures_csv=None):
              "Read the interval, not just the point estimate — a wide "
              "interval means the difficulty needs more questions before "
              "its accuracy can be trusted.\n")
-    L.append("| Difficulty | n | system_a | system_a 95% Wilson CI | system_b | system_b 95% Wilson CI |")
-    L.append("|---|---|---|---|---|---|")
+    L.append("The B − A column is the paired difference inside the "
+             "difficulty, with its own bootstrap 95% CI — the same "
+             "reading as in the per-category table: an interval that "
+             "excludes 0 is evidence B really is better (or worse) "
+             "than A *at that difficulty*, so the improvement can be "
+             "located by difficulty as well as by category. A "
+             "difficulty where the interval covers 0 is one where the "
+             "headline gap could be a handful of questions either way.\n")
+    L.append("| Difficulty | n | system_a | system_a 95% Wilson CI | system_b | system_b 95% Wilson CI | B − A | B − A 95% bootstrap CI |")
+    L.append("|---|---|---|---|---|---|---|---|")
     for diff, v in res["per_difficulty"].items():
+        diff_val = v.get("difference_b_minus_a")
+        diff_text = f"{diff_val:+.0%}" if diff_val is not None else "—"
         L.append(f"| {diff} | {v['n']} | {v['system_a_accuracy']:.0%} | "
                  f"{_wilson_cell(v.get('system_a_wilson_95ci'))} | "
                  f"{v['system_b_accuracy']:.0%} | "
-                 f"{_wilson_cell(v.get('system_b_wilson_95ci'))} |")
+                 f"{_wilson_cell(v.get('system_b_wilson_95ci'))} | "
+                 f"{diff_text} | "
+                 f"{_wilson_cell(v.get('difference_bootstrap_95ci'))} |")
     L.append("")
     mono = res.get("difficulty_monotonicity")
     if mono:

@@ -1,6 +1,6 @@
 # Evaluation Report — Brokerage Text-to-SQL Agent
 
-Provenance: gold set `data/gold.jsonl` SHA-256 `e383917514ff10694b673f614d892910917f107176e181c710611bc8b9cc8ea1` · harness commit `edb4d3e2e5033ade669098ffb51e2d446cf9a309` — ⚠ working tree had uncommitted changes
+Provenance: gold set `data/gold.jsonl` SHA-256 `e383917514ff10694b673f614d892910917f107176e181c710611bc8b9cc8ea1` · harness commit `6526ccaa8238d31284b8e71590fc8117f48e0e02` — ⚠ working tree had uncommitted changes
 
 Gold set: **65 questions** · DB seed: 42 · Runs per system: 3
 
@@ -194,11 +194,13 @@ The gap is concentrated: 5 of system_b's 5 gap questions sit in count_by_date_ra
 
 Same reading as the per-category table: a difficulty's headline percentage alone overstates how much is known when the difficulty holds only a handful of questions. Read the interval, not just the point estimate — a wide interval means the difficulty needs more questions before its accuracy can be trusted.
 
-| Difficulty | n | system_a | system_a 95% Wilson CI | system_b | system_b 95% Wilson CI |
-|---|---|---|---|---|---|
-| easy | 36 | 58% | [0.422, 0.729] | 100% | [0.904, 1.000] |
-| medium | 4 | 0% | [0.000, 0.490] | 100% | [0.510, 1.000] |
-| hard | 25 | 32% | [0.172, 0.516] | 100% | [0.867, 1.000] |
+The B − A column is the paired difference inside the difficulty, with its own bootstrap 95% CI — the same reading as in the per-category table: an interval that excludes 0 is evidence B really is better (or worse) than A *at that difficulty*, so the improvement can be located by difficulty as well as by category. A difficulty where the interval covers 0 is one where the headline gap could be a handful of questions either way.
+
+| Difficulty | n | system_a | system_a 95% Wilson CI | system_b | system_b 95% Wilson CI | B − A | B − A 95% bootstrap CI |
+|---|---|---|---|---|---|---|---|
+| easy | 36 | 58% | [0.422, 0.729] | 100% | [0.904, 1.000] | +42% | [0.250, 0.583] |
+| medium | 4 | 0% | [0.000, 0.490] | 100% | [0.510, 1.000] | +100% | [1.000, 1.000] |
+| hard | 25 | 32% | [0.172, 0.516] | 100% | [0.867, 1.000] | +68% | [0.480, 0.840] |
 
 ## Difficulty monotonicity
 

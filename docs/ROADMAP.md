@@ -62,7 +62,7 @@ commit with tests passing and the regression gate green.
 - [x] Leave-one-out headline sensitivity: how much each system's
       accuracy and the B − A difference move when any single question
       is dropped, in results.json and the report, with tests
-- [ ] Per-difficulty paired bootstrap CI for the B − A accuracy
+- [x] Per-difficulty paired bootstrap CI for the B − A accuracy
       difference, in results.json and the per-difficulty table, with
       tests
 - [ ] Stable vs seed-dependent failures: questions failing under both
