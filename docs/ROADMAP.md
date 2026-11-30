@@ -65,7 +65,7 @@ commit with tests passing and the regression gate green.
 - [x] Per-difficulty paired bootstrap CI for the B − A accuracy
       difference, in results.json and the per-difficulty table, with
       tests
-- [ ] Stable vs seed-dependent failures: questions failing under both
+- [x] Stable vs seed-dependent failures: questions failing under both
       DB seeds vs one seed only, in results.json and the report, with
       tests
 - [ ] Judge calibration split by question difficulty, in results.json

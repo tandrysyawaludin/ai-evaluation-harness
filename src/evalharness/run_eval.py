@@ -93,6 +93,93 @@ def build_seed_sensitivity(per_seed):
     }
 
 
+def build_seed_failure_stability(per_seed, gold):
+    """Which failures are stable across DB seeds and which are seed-dependent.
+
+    `per_seed` maps a DB seed to that seed's full result dict (as returned
+    by `_run_single_seed`); `gold` is the gold set, in order. For each
+    question and each system, the question fails under a subset of the
+    seeds: under every seed it is a stable failure — a real weakness of
+    the system, present whatever the data draw; under some seeds only it
+    is seed-dependent — the answer flips with the data (a borderline
+    query, a tie broken differently, an empty result on one draw), so
+    fixing it means fixing the query's robustness, not a missing
+    capability; under none it passes everywhere and is omitted from the
+    per-question table.
+
+    Returns the seeds, per-system counts and ids of stable and
+    seed-dependent failures, and one row per question that fails under
+    at least one seed for at least one system, with each system's
+    failing seeds and status. Rows sort with questions carrying a
+    stable failure first, then by question id, so the failures worth
+    fixing first lead. Record ids must align with gold, as in
+    build_split_half.
+    """
+    if not per_seed:
+        raise ValueError(
+            "cannot build seed failure stability: no seeds given")
+    seeds = sorted(per_seed)
+    n_seeds = len(seeds)
+
+    failing = {}  # system -> question id -> seeds under which it fails
+    for name in ("system_a", "system_b"):
+        failing[name] = {}
+        for seed in seeds:
+            records = per_seed[seed]["systems"][name]["records"]
+            if len(records) != len(gold):
+                raise ValueError(
+                    "cannot build seed failure stability: gold and record "
+                    f"counts differ ({len(gold)} gold, {len(records)} "
+                    f"{name} records for seed {seed})")
+            for item, r in zip(gold, records):
+                if r["id"] != item["id"]:
+                    raise ValueError(
+                        "cannot build seed failure stability: record ids "
+                        f"misaligned with gold ({item['id']} vs "
+                        f"{r['id']} for {name}, seed {seed})")
+                if not r["execution_correct"]:
+                    failing[name].setdefault(r["id"], []).append(seed)
+
+    systems = {}
+    for name in ("system_a", "system_b"):
+        stable = sorted(qid for qid, s in failing[name].items()
+                        if len(s) == n_seeds)
+        dependent = sorted(qid for qid, s in failing[name].items()
+                           if len(s) < n_seeds)
+        systems[name] = {
+            "stable_failure_count": len(stable),
+            "seed_dependent_failure_count": len(dependent),
+            "stable_failure_ids": stable,
+            "seed_dependent_failure_ids": dependent,
+        }
+
+    rows = []
+    for qid in sorted({qid for name in failing for qid in failing[name]}):
+        item = next(g for g in gold if g["id"] == qid)
+        row = {"id": qid, "category": item["category"],
+               "difficulty": item["difficulty"]}
+        for name in ("system_a", "system_b"):
+            seeds_failed = failing[name].get(qid, [])
+            if not seeds_failed:
+                status = "passing"
+            elif len(seeds_failed) == n_seeds:
+                status = "stable_failure"
+            else:
+                status = "seed_dependent_failure"
+            row[name] = {"failing_seeds": seeds_failed, "status": status}
+        rows.append(row)
+    rows.sort(key=lambda r: (
+        0 if any(r[n]["status"] == "stable_failure"
+                 for n in ("system_a", "system_b")) else 1,
+        r["id"]))
+    return {
+        "seeds": seeds,
+        "systems": systems,
+        "questions": rows,
+        "total_questions_with_any_failure": len(rows),
+    }
+
+
 def build_win_loss(records_a, records_b):
     """Per-question win/loss table for the paired system comparison.
 
@@ -952,6 +1039,9 @@ def run(runs=3, seed=42, seeds=None, categories=None):
     primary["gold_total"] = gold_total
     primary["seed_sensitivity"] = (
         build_seed_sensitivity(per_seed) if len(seeds) > 1 else None)
+    primary["seed_failure_stability"] = (
+        build_seed_failure_stability(per_seed, gold)
+        if len(seeds) > 1 else None)
     return primary
 
 
@@ -1105,6 +1195,55 @@ def render_report(res, failures_csv=None):
                    f"difference that small could be database luck, not a system "
                    f"improvement")
         L.append(f"Verdict: the headline metrics are **{verdict}**.")
+        L.append("")
+    stab = res.get("seed_failure_stability")
+    if stab:
+        L.append("## Stable vs seed-dependent failures\n")
+        L.append(f"The seed-sensitivity table above says whether the "
+                 f"headline numbers move across seeds; this table says "
+                 f"which questions move. A question is a **stable "
+                 f"failure** for a system when it fails under every seed "
+                 f"({', '.join(str(s) for s in stab['seeds'])}): a real "
+                 f"weakness, present whatever the data draw — fix these "
+                 f"first. It is **seed-dependent** when it fails under "
+                 f"some seeds only: the answer flips with the data, so "
+                 f"the query is borderline on that draw (a tie broken "
+                 f"differently, an empty result on one seed) and the fix "
+                 f"is robustness, not a missing capability.\n")
+        for name in ("system_a", "system_b"):
+            s = stab["systems"][name]
+            L.append(f"- {name}: **{s['stable_failure_count']} stable "
+                     f"failure(s)**, **{s['seed_dependent_failure_count']} "
+                     f"seed-dependent failure(s)**.")
+        L.append("")
+        if stab["questions"]:
+            L.append("| ID | Category | Difficulty | system_a | system_b |")
+            L.append("|---|---|---|---|---|")
+
+            def _stab_cell(entry):
+                if entry["status"] == "passing":
+                    return "passing"
+                if entry["status"] == "stable_failure":
+                    return "stable failure (all seeds)"
+                seeds_text = ", ".join(str(s)
+                                       for s in entry["failing_seeds"])
+                return (f"seed-dependent (fails under seed "
+                        f"{seeds_text})")
+
+            for q in stab["questions"]:
+                L.append(f"| {q['id']} | {q['category']} | "
+                         f"{q['difficulty']} | "
+                         f"{_stab_cell(q['system_a'])} | "
+                         f"{_stab_cell(q['system_b'])} |")
+            L.append("")
+            L.append("Reading: if a system shows only seed-dependent "
+                     "failures, its headline accuracy is a property of "
+                     "the data draw as much as of the system — more seeds "
+                     "would move it. Stable failures are the ones a fix "
+                     "can reliably remove, whatever the next database "
+                     "draw looks like.")
+        else:
+            L.append("No question failed under any seed for either system.")
         L.append("")
     L.append("## Latency (per-question generation time, first pass)\n")
     L.append("| System | Mean | Mean 95% bootstrap CI | p95 |")
@@ -1674,6 +1813,14 @@ def main():
               f"system_b {sp['system_b_accuracy']:.1%}, "
               f"B-A {sp['accuracy_difference_b_minus_a']:.1%} — "
               f"{'stable' if sens['stable'] else 'SEED-SENSITIVE'}")
+    stab = res.get("seed_failure_stability")
+    if stab:
+        for name in ("system_a", "system_b"):
+            s = stab["systems"][name]
+            print(f"seed failure stability {name}: "
+                  f"{s['stable_failure_count']} stable, "
+                  f"{s['seed_dependent_failure_count']} seed-dependent "
+                  f"failures")
     print(f"wrote {args.out_dir}/results.json, report.md and failures.csv")
 
 

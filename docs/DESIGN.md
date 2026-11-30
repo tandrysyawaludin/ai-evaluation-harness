@@ -110,6 +110,15 @@ seed's data. The primary seed's full results remain the top-level
 unaffected; the per-seed headline numbers live in
 `seed_sensitivity` in `results.json` and in the report.
 
+The headline swing does not say *which* questions move, so the same
+run also records per-question failure stability in
+`seed_failure_stability`: a question that fails under every seed is a
+stable failure — a real weakness of the system, present whatever the
+data draw, and the failure to fix first — while one that fails under
+only some seeds is seed-dependent, a borderline query whose answer
+flips with the data. Both are listed per question in `results.json`
+and in the report, next to the seed-sensitivity table.
+
 For targeted iteration, `--category` restricts a run to the named gold
 categories (e.g. `--category count_by_date_range`), so a fix for one
 kind of question can be checked without re-running the whole set. A

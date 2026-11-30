@@ -1,6 +1,6 @@
 # Evaluation Report — Brokerage Text-to-SQL Agent
 
-Provenance: gold set `data/gold.jsonl` SHA-256 `e383917514ff10694b673f614d892910917f107176e181c710611bc8b9cc8ea1` · harness commit `6526ccaa8238d31284b8e71590fc8117f48e0e02` — ⚠ working tree had uncommitted changes
+Provenance: gold set `data/gold.jsonl` SHA-256 `e383917514ff10694b673f614d892910917f107176e181c710611bc8b9cc8ea1` · harness commit `07377f74f207490ea8e09fe78eeb50080a306187` — ⚠ working tree had uncommitted changes
 
 Gold set: **65 questions** · DB seed: 42 · Runs per system: 3
 
@@ -113,11 +113,59 @@ Same systems, same 65 questions, re-evaluated on 2 database seeds (42, 1234). Th
 Largest swing across seeds: system_a 0.0%, system_b 0.0%, B − A difference 0.0%.
 Verdict: the headline metrics are **stable — every headline metric moves at most 5% across seeds, so the headline numbers are a property of the systems, not of one database draw**.
 
+## Stable vs seed-dependent failures
+
+The seed-sensitivity table above says whether the headline numbers move across seeds; this table says which questions move. A question is a **stable failure** for a system when it fails under every seed (42, 1234): a real weakness, present whatever the data draw — fix these first. It is **seed-dependent** when it fails under some seeds only: the answer flips with the data, so the query is borderline on that draw (a tie broken differently, an empty result on one seed) and the fix is robustness, not a missing capability.
+
+- system_a: **36 stable failure(s)**, **0 seed-dependent failure(s)**.
+- system_b: **0 stable failure(s)**, **0 seed-dependent failure(s)**.
+
+| ID | Category | Difficulty | system_a | system_b |
+|---|---|---|---|---|
+| q005 | count_by_side | easy | stable failure (all seeds) | passing |
+| q006 | count_by_side | easy | stable failure (all seeds) | passing |
+| q010 | count_by_country | hard | stable failure (all seeds) | passing |
+| q011 | count_by_country | hard | stable failure (all seeds) | passing |
+| q012 | count_by_country | hard | stable failure (all seeds) | passing |
+| q013 | count_by_country | hard | stable failure (all seeds) | passing |
+| q024 | avg_price_by_symbol | easy | stable failure (all seeds) | passing |
+| q025 | avg_price_by_symbol | easy | stable failure (all seeds) | passing |
+| q026 | avg_price_by_symbol | easy | stable failure (all seeds) | passing |
+| q027 | avg_price_by_symbol | easy | stable failure (all seeds) | passing |
+| q028 | avg_price_by_symbol | easy | stable failure (all seeds) | passing |
+| q029 | sum_quantity_by_side_symbol | hard | stable failure (all seeds) | passing |
+| q030 | sum_quantity_by_side_symbol | hard | stable failure (all seeds) | passing |
+| q031 | sum_quantity_by_side_symbol | hard | stable failure (all seeds) | passing |
+| q032 | sum_quantity_by_side_symbol | hard | stable failure (all seeds) | passing |
+| q033 | sum_quantity_by_side_symbol | hard | stable failure (all seeds) | passing |
+| q034 | sum_quantity_by_side_symbol | hard | stable failure (all seeds) | passing |
+| q043 | sum_value_by_side | easy | stable failure (all seeds) | passing |
+| q044 | sum_value_by_side | easy | stable failure (all seeds) | passing |
+| q049 | avg_quantity_by_side | easy | stable failure (all seeds) | passing |
+| q050 | avg_quantity_by_side | easy | stable failure (all seeds) | passing |
+| q051 | sum_value_by_country | hard | stable failure (all seeds) | passing |
+| q052 | sum_value_by_country | hard | stable failure (all seeds) | passing |
+| q053 | sum_quantity_filled_by_symbol | hard | stable failure (all seeds) | passing |
+| q054 | sum_quantity_filled_by_symbol | hard | stable failure (all seeds) | passing |
+| q055 | sum_quantity_filled_by_symbol | hard | stable failure (all seeds) | passing |
+| q056 | count_by_date_range | easy | stable failure (all seeds) | passing |
+| q057 | count_by_date_range | easy | stable failure (all seeds) | passing |
+| q058 | count_by_date_range | easy | stable failure (all seeds) | passing |
+| q059 | count_by_date_range | easy | stable failure (all seeds) | passing |
+| q060 | count_by_date_range | medium | stable failure (all seeds) | passing |
+| q061 | count_by_date_range | medium | stable failure (all seeds) | passing |
+| q062 | count_by_date_range | medium | stable failure (all seeds) | passing |
+| q063 | count_by_date_range | medium | stable failure (all seeds) | passing |
+| q064 | count_by_date_range | hard | stable failure (all seeds) | passing |
+| q065 | count_by_date_range | hard | stable failure (all seeds) | passing |
+
+Reading: if a system shows only seed-dependent failures, its headline accuracy is a property of the data draw as much as of the system — more seeds would move it. Stable failures are the ones a fix can reliably remove, whatever the next database draw looks like.
+
 ## Latency (per-question generation time, first pass)
 
 | System | Mean | Mean 95% bootstrap CI | p95 |
 |---|---|---|---|
-| system_a | 0.02 ms | [0.01, 0.07] ms | 0.02 ms |
+| system_a | 0.02 ms | [0.01, 0.07] ms | 0.01 ms |
 | system_b | 0.01 ms | [0.01, 0.01] ms | 0.01 ms |
 
 The rule-based systems here answer in well under a millisecond, so these numbers are a floor, not a finding: they exist so that when an LLM-backed system is dropped into the same harness boundary, its latency cost shows up next to its accuracy gain instead of hiding behind it. A system that is 5 points more accurate but 100x slower is a different trade-off, and this table is where it becomes visible.
