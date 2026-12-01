@@ -20,7 +20,7 @@ def gold_item(**overrides):
 def label_item(**overrides):
     item = {"id": "h01", "gold_answer": "360 orders were placed in total.",
             "candidate_answer": "There were 360 orders in total.",
-            "human_label": "correct"}
+            "human_label": "correct", "difficulty": "easy"}
     item.update(overrides)
     return item
 
@@ -72,6 +72,10 @@ class TestLabelValidation(unittest.TestCase):
             [label_item(human_label="maybe"), label_item()])
         self.assertTrue(any("human_label 'maybe'" in e for e in errors))
         self.assertTrue(any("duplicate id" in e for e in errors))
+
+    def test_bad_label_difficulty(self):
+        errors = validate.validate_labels([label_item(difficulty="extreme")])
+        self.assertTrue(any("difficulty 'extreme'" in e for e in errors))
 
     def test_empty_labels_is_error(self):
         self.assertEqual(validate.validate_labels([]),

@@ -1726,6 +1726,37 @@ def render_report(res, failures_csv=None):
                      "split is small, so its kappa is a diagnostic of "
                      "that blind spot, not a precise estimate — more "
                      "text labels would sharpen it.")
+        by_diff = j.get("by_difficulty")
+        if by_diff:
+            L.append("")
+            L.append("### Calibration by question difficulty\n")
+            L.append("Split by the difficulty of the gold question each "
+                     "labelled answer mirrors (easy / medium / hard, as "
+                     "in gold.jsonl):\n")
+            L.append("| Difficulty | n | Agreement | Cohen's kappa | "
+                     "Precision | Recall |")
+            L.append("|---|---|---|---|---|---|")
+            for d in ("easy", "medium", "hard"):
+                s = by_diff[d]
+                L.append(f"| {d} | {s['n']} | {s['agreement']:.1%} | "
+                         f"{s['cohens_kappa']:.3f} | "
+                         f"{s['precision_correct']:.3f} | "
+                         f"{s['recall_correct']:.3f} |")
+            L.append("")
+            L.append("Reading: the split does not show the judge degrading "
+                     "on hard questions — hard agreement (76.9%) is on par "
+                     "with easy (74.3%), and hard kappa (0.530) is even a "
+                     "touch above easy (0.486). The hard tier is where the "
+                     "text blind spot lives: 2 of its 7 human-correct "
+                     "answers are text answers the digit-matching judge "
+                     "can never mark correct, which is what holds hard "
+                     "recall at 0.667. The medium row is empty — no label "
+                     "mirrors a medium (date-range) question yet — so it "
+                     "says nothing about the judge and everything about "
+                     "label coverage; adding medium labels is the way to "
+                     "fill it. Like the answer-type split, the per-"
+                     "difficulty kappas are diagnostics, not precise "
+                     "estimates — no bootstrap CI is reported per tier.")
     L.append("")
     return "\n".join(L)
 

@@ -23,7 +23,8 @@ import sys
 ROOT = os.path.normpath(os.path.join(os.path.dirname(__file__), "..", ".."))
 
 GOLD_FIELDS = {"id", "question", "gold_sql", "category", "difficulty"}
-LABEL_FIELDS = {"id", "gold_answer", "candidate_answer", "human_label"}
+LABEL_FIELDS = {"id", "gold_answer", "candidate_answer", "human_label",
+                "difficulty"}
 DIFFICULTIES = {"easy", "medium", "hard"}
 HUMAN_LABELS = {"correct", "incorrect"}
 # Tables in the seeded brokerage database (see db.py).
@@ -128,6 +129,12 @@ def validate_labels(items):
                           f"{sorted(HUMAN_LABELS)}")
         elif "human_label" in item and not isinstance(label, str):
             errors.append(f"{where}: human_label must be a string")
+        difficulty = item.get("difficulty")
+        if isinstance(difficulty, str) and difficulty not in DIFFICULTIES:
+            errors.append(f"{where}: difficulty '{difficulty}' must be one of "
+                          f"{sorted(DIFFICULTIES)}")
+        elif "difficulty" in item and not isinstance(difficulty, str):
+            errors.append(f"{where}: difficulty must be a string")
     return errors
 
 

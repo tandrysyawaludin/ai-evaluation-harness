@@ -99,7 +99,8 @@ One JSON object per line in `data/human_labels.jsonl`:
 
 ```json
 {"id": "h49", "gold_answer": "360 orders were placed in total.",
- "candidate_answer": "There were 360 orders in total.", "human_label": "correct"}
+ "candidate_answer": "There were 360 orders in total.", "human_label": "correct",
+ "difficulty": "easy"}
 ```
 
 - `id`: `h` followed by the next free number (`h01`–`h48` are taken).
@@ -107,6 +108,10 @@ One JSON object per line in `data/human_labels.jsonl`:
 - `candidate_answer`: the answer being judged.
 - `human_label`: `correct` or `incorrect` — the human verdict, which is
   the ground truth the judge is measured against.
+- `difficulty`: `easy`, `medium` or `hard` — the difficulty of the gold
+  question the gold answer mirrors, using the gold set's own rule
+  (joins, two filters and top-N questions are hard; an explicit date
+  range is medium; a single filter or a plain aggregate is easy).
 
 ### 2.2 What a good label set looks like
 
@@ -119,6 +124,13 @@ One JSON object per line in `data/human_labels.jsonl`:
   labels, and the calibration is reported split by type, so a judge
   that is good on numbers and blind on words shows up as a gap
   instead of hiding inside the headline kappa.
+- **Cover all three difficulties.** Every label carries the difficulty
+  of the gold question it mirrors, and the calibration is reported
+  split by difficulty too. The current set is 35 easy / 0 medium /
+  13 hard — no label mirrors a medium (date-range) question yet, so
+  the medium row is honestly empty. A new batch of labels should add
+  medium ones before it adds more easy ones: a split with an empty
+  tier measures label coverage, not the judge.
 - **Deliberately include cases where a naive judge is fooled.** The
   current set has 12 designed disagreement cases (5 false positives, 7
   false negatives): the right number attached to the wrong symbol, side,
@@ -175,13 +187,24 @@ and `results/report.md`:
   mark a text answer `correct`, so its text recall is 0 by
   construction — the split is the evidence for that, not a surprise
   to explain away.
+- The **calibration split by question difficulty** (`by_difficulty`
+  in `results.json`, "Calibration by question difficulty" in
+  `report.md`): the same per-tier agreement, kappa, precision/recall
+  and confusion, split by the difficulty of the gold question each
+  label mirrors. It asks whether the judge grades hard questions'
+  answers as reliably as easy ones' — and, with the medium tier
+  empty, it also reports label coverage. Like the answer-type split,
+  the per-tier kappas are diagnostics with no bootstrap CI.
 
 Current state, for reference: on 48 labels the heuristic judge agrees
 with humans 75.0% of the time, kappa = 0.500 (95% CI [0.250, 0.743]),
 confusion `tp 17 / fp 5 / fn 7 / tn 19`. Split by answer type: numeric
-(n=44) kappa = 0.545, text (n=4) kappa = 0.000 with recall 0. That is
-moderate agreement — useful as a cheap first pass, not a release gate
-on its own.
+(n=44) kappa = 0.545, text (n=4) kappa = 0.000 with recall 0. Split by
+difficulty: easy (n=35) kappa = 0.486, medium (n=0) empty, hard (n=13)
+kappa = 0.530 with recall 0.667 — the hard tier does not trail easy
+on agreement, but it is where the text blind spot lives (2 of its 7
+human-correct answers are text). That is moderate agreement — useful
+as a cheap first pass, not a release gate on its own.
 
 ### 3.2 The review loop
 

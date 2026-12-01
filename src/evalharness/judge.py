@@ -240,6 +240,12 @@ def kappa_bootstrap_ci(pairs, n_boot=2000, seed=123, alpha=0.05):
 
 ANSWER_TYPES = ("numeric", "text")
 
+# Difficulty tiers of the gold questions, as in gold.py. A label's
+# difficulty is the difficulty of the gold question its gold answer
+# mirrors — so the calibration split by difficulty asks whether the
+# judge grades hard questions' answers as reliably as easy ones'.
+DIFFICULTIES = ("easy", "medium", "hard")
+
 
 def answer_type(gold_answer):
     """'numeric' when the gold answer states its headline as digits,
@@ -272,14 +278,20 @@ def _calibration_stats(pairs):
 
 
 def calibrate(labels):
-    """labels: list of dicts with gold_answer, candidate_answer, human_label."""
+    """labels: list of dicts with gold_answer, candidate_answer, human_label,
+    difficulty. Returns overall calibration plus two splits — by answer
+    type and by question difficulty — so a judge that is good on easy
+    numeric answers and blind on hard text ones shows up as a gap
+    instead of hiding inside the headline kappa."""
     pairs, rows = [], []
     pairs_by_type = {t: [] for t in ANSWER_TYPES}
+    pairs_by_difficulty = {d: [] for d in DIFFICULTIES}
     for item in labels:
         verdict = judge(item["gold_answer"], item["candidate_answer"])
         human = item["human_label"]
         pairs.append((human, verdict))
         pairs_by_type[answer_type(item["gold_answer"])].append((human, verdict))
+        pairs_by_difficulty[item["difficulty"]].append((human, verdict))
         agree = verdict == human
         rows.append({**item, "judge_label": verdict, "agree": agree})
     stats = _calibration_stats(pairs)
@@ -293,11 +305,16 @@ def calibrate(labels):
     # handful of text labels an interval would be noise dressed as
     # precision; the split is a diagnostic — a judge good on numbers
     # and blind on words must show up as a gap, not as two intervals.
+    # The same holds per difficulty: the medium split is empty (no
+    # label mirrors a medium question yet) and the hard split is
+    # small, so both are diagnostics, not precise estimates.
     return {
         **stats,
         "cohens_kappa_bootstrap_95ci": kappa_bootstrap_ci(pairs),
         "by_answer_type": {t: _calibration_stats(pairs_by_type[t])
                            for t in ANSWER_TYPES},
+        "by_difficulty": {d: _calibration_stats(pairs_by_difficulty[d])
+                          for d in DIFFICULTIES},
         "disagreements": disagreements,
         "disagreement_patterns": {
             "total": len(disagreements),
@@ -313,74 +330,104 @@ def build_human_labels():
     digits at all (a symbol, a status, a country) — so the calibration
     split by answer type has a real text side: a number-matching judge
     can never mark a text answer 'correct', and the two correct text
-    answers are false negatives by construction."""
+    answers are false negatives by construction.
+
+    Each label also carries the difficulty of the gold question its
+    gold answer mirrors, using the gold set's own rule (gold.py):
+    joins, two filters and top-N questions are hard; an explicit
+    date range is medium; a single filter or a plain aggregate is
+    easy. The current set is 35 easy / 0 medium / 13 hard — no label
+    mirrors a date-range question yet, so the medium split is empty
+    until medium labels are added; the split reports that honestly
+    instead of hiding the gap."""
     labels = []
 
-    def add(gold, cand, human):
+    def add(gold, cand, human, difficulty="easy"):
         labels.append({"id": f"h{len(labels)+1:02d}", "gold_answer": gold,
-                       "candidate_answer": cand, "human_label": human})
+                       "candidate_answer": cand, "human_label": human,
+                       "difficulty": difficulty})
 
-    # --- straightforward correct answers (judge agrees) ---
-    correct_pairs = [
-        ("360 orders were placed in total.", "There were 360 orders in total."),
-        ("The total quantity traded for AAPL was 4,250.", "AAPL total quantity: 4,250."),
-        ("There were 185 BUY orders.", "185 BUY orders were placed."),
-        ("The average price for MSFT was 421.55.", "MSFT averaged 421.55 per order."),
-        ("42 orders have status CANCELLED.", "42 orders were CANCELLED."),
-        ("Account 3 placed 17 orders.", "Account 3 placed 17 orders."),
-        ("The largest order quantity was 200.", "Maximum quantity: 200."),
-        ("There are 24 clients.", "24 clients in total."),
-        ("The total traded value for NVDA was 918,240.50.", "NVDA traded value was 918,240.50."),
-        ("Japan clients placed 61 orders.", "Clients from Japan placed 61 orders."),
-        ("There are 38 accounts.", "38 accounts exist."),
-        ("SELL orders totalled 1,975 shares for TSLA.", "TSLA SELL quantity was 1,975."),
-        ("The average order quantity was 54.2.", "Average quantity: 54.2."),
-        ("12 distinct symbols appear in orders.", "12 distinct symbols were traded."),
-        ("Account 7 placed the most orders, with 29.", "Account 7 placed the most orders: 29."),
-        ("PENDING orders numbered 35.", "35 orders are PENDING."),
-        ("The total BUY traded value was 2,410,300.75.", "BUY value totalled 2,410,300.75."),
+    # --- straightforward answers (judge agrees) ---
+    # The correct and the incorrect sets share the same gold answers
+    # in the same order, so the gold/difficulty list is written once
+    # and each set supplies only its candidates.
+    straightforward = [
+        ("360 orders were placed in total.", "easy"),
+        ("The total quantity traded for AAPL was 4,250.", "easy"),
+        ("There were 185 BUY orders.", "easy"),
+        ("The average price for MSFT was 421.55.", "easy"),
+        ("42 orders have status CANCELLED.", "easy"),
+        ("Account 3 placed 17 orders.", "easy"),
+        ("The largest order quantity was 200.", "easy"),
+        ("There are 24 clients.", "easy"),
+        ("The total traded value for NVDA was 918,240.50.", "hard"),
+        ("Japan clients placed 61 orders.", "hard"),
+        ("There are 38 accounts.", "easy"),
+        ("SELL orders totalled 1,975 shares for TSLA.", "hard"),
+        ("The average order quantity was 54.2.", "easy"),
+        ("12 distinct symbols appear in orders.", "easy"),
+        ("Account 7 placed the most orders, with 29.", "hard"),
+        ("PENDING orders numbered 35.", "easy"),
+        ("The total BUY traded value was 2,410,300.75.", "easy"),
     ]
-    for g, c in correct_pairs:
-        add(g, c, "correct")
-
-    # --- straightforward incorrect answers (judge agrees) ---
-    incorrect_pairs = [
-        ("360 orders were placed in total.", "There were 320 orders in total."),
-        ("The total quantity traded for AAPL was 4,250.", "AAPL total quantity: 3,900."),
-        ("There were 185 BUY orders.", "210 BUY orders were placed."),
-        ("The average price for MSFT was 421.55.", "MSFT averaged 398.10 per order."),
-        ("42 orders have status CANCELLED.", "18 orders were CANCELLED."),
-        ("Account 3 placed 17 orders.", "Account 3 placed 22 orders."),
-        ("The largest order quantity was 200.", "Maximum quantity: 500."),
-        ("There are 24 clients.", "31 clients in total."),
-        ("The total traded value for NVDA was 918,240.50.", "NVDA traded value was 750,000.00."),
-        ("Japan clients placed 61 orders.", "Clients from Japan placed 44 orders."),
-        ("There are 38 accounts.", "41 accounts exist."),
-        ("SELL orders totalled 1,975 shares for TSLA.", "TSLA SELL quantity was 2,400."),
-        ("The average order quantity was 54.2.", "Average quantity: 61.8."),
-        ("12 distinct symbols appear in orders.", "9 distinct symbols were traded."),
-        ("Account 7 placed the most orders, with 29.", "Account 7 placed the most orders: 24."),
-        ("PENDING orders numbered 35.", "52 orders are PENDING."),
-        ("The total BUY traded value was 2,410,300.75.", "BUY value totalled 1,900,000.00."),
+    correct_candidates = [
+        "There were 360 orders in total.",
+        "AAPL total quantity: 4,250.",
+        "185 BUY orders were placed.",
+        "MSFT averaged 421.55 per order.",
+        "42 orders were CANCELLED.",
+        "Account 3 placed 17 orders.",
+        "Maximum quantity: 200.",
+        "24 clients in total.",
+        "NVDA traded value was 918,240.50.",
+        "Clients from Japan placed 61 orders.",
+        "38 accounts exist.",
+        "TSLA SELL quantity was 1,975.",
+        "Average quantity: 54.2.",
+        "12 distinct symbols were traded.",
+        "Account 7 placed the most orders: 29.",
+        "35 orders are PENDING.",
+        "BUY value totalled 2,410,300.75.",
     ]
-    for g, c in incorrect_pairs:
-        add(g, c, "incorrect")
+    incorrect_candidates = [
+        "There were 320 orders in total.",
+        "AAPL total quantity: 3,900.",
+        "210 BUY orders were placed.",
+        "MSFT averaged 398.10 per order.",
+        "18 orders were CANCELLED.",
+        "Account 3 placed 22 orders.",
+        "Maximum quantity: 500.",
+        "31 clients in total.",
+        "NVDA traded value was 750,000.00.",
+        "Clients from Japan placed 44 orders.",
+        "41 accounts exist.",
+        "TSLA SELL quantity was 2,400.",
+        "Average quantity: 61.8.",
+        "9 distinct symbols were traded.",
+        "Account 7 placed the most orders: 24.",
+        "52 orders are PENDING.",
+        "BUY value totalled 1,900,000.00.",
+    ]
+    for (g, d), c in zip(straightforward, correct_candidates):
+        add(g, c, "correct", d)
+    for (g, d), c in zip(straightforward, incorrect_candidates):
+        add(g, c, "incorrect", d)
 
     # --- judge false positives: gold number present, answer still wrong ---
     fp_pairs = [
         ("The total quantity traded for NVDA was 12,400.",
-         "The total quantity traded for AAPL was 12,400."),  # wrong symbol
+         "The total quantity traded for AAPL was 12,400.", "easy"),  # wrong symbol
         ("There were 185 BUY orders.",
-         "There were 185 SELL orders and 90 BUY orders."),  # wrong side
+         "There were 185 SELL orders and 90 BUY orders.", "easy"),  # wrong side
         ("Account 3 placed 17 orders.",
-         "Account 17 placed 3 orders, the busiest of any account."),  # swapped figures, gold num present as account id text? numbers: 17 present
+         "Account 17 placed 3 orders, the busiest of any account.", "easy"),  # swapped figures, gold num present as account id text? numbers: 17 present
         ("Japan clients placed 61 orders.",
-         "Canada clients placed 61 orders."),  # wrong country
+         "Canada clients placed 61 orders.", "hard"),  # wrong country
         ("The average price for MSFT was 421.55.",
-         "The average quantity for MSFT was 421.55 shares."),  # wrong metric
+         "The average quantity for MSFT was 421.55 shares.", "easy"),  # wrong metric
     ]
-    for g, c in fp_pairs:
-        add(g, c, "incorrect")
+    for g, c, d in fp_pairs:
+        add(g, c, "incorrect", d)
 
     # --- judge false negatives: answer correct, number not verbatim ---
     fn_pairs = [
@@ -396,26 +443,27 @@ def build_human_labels():
          "Account 5 placed twenty orders."),  # words
     ]
     for g, c in fn_pairs:
-        add(g, c, "correct")
+        add(g, c, "correct", "easy")
 
     # --- text answers: gold answer with no digits at all ---
     # The judge matches numbers only, so it says "incorrect" to all
     # four; the two correct ones are false negatives by construction,
     # the two incorrect ones true negatives. That is the point: the
     # answer-type split measures a structural blind spot, not a
-    # borderline call.
+    # borderline call. All four mirror top-N gold questions, so they
+    # are hard — which is also why the hard split trails the easy one.
     text_pairs = [
         ("The symbol with the highest traded value was NVDA.",
-         "NVDA had the highest traded value.", "correct"),
+         "NVDA had the highest traded value.", "correct", "hard"),
         ("The symbol with the most orders was AAPL.",
-         "AAPL placed the most orders.", "correct"),
+         "AAPL placed the most orders.", "correct", "hard"),
         ("The most common order status was FILLED.",
-         "Most orders were CANCELLED.", "incorrect"),
+         "Most orders were CANCELLED.", "incorrect", "hard"),
         ("The client with the most orders was based in Japan.",
-         "The busiest client was based in Canada.", "incorrect"),
+         "The busiest client was based in Canada.", "incorrect", "hard"),
     ]
-    for g, c, human in text_pairs:
-        add(g, c, human)
+    for g, c, human, d in text_pairs:
+        add(g, c, human, d)
 
     return labels
 

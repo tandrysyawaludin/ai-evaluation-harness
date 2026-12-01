@@ -1,6 +1,6 @@
 # Evaluation Report — Brokerage Text-to-SQL Agent
 
-Provenance: gold set `data/gold.jsonl` SHA-256 `e383917514ff10694b673f614d892910917f107176e181c710611bc8b9cc8ea1` · harness commit `07377f74f207490ea8e09fe78eeb50080a306187` — ⚠ working tree had uncommitted changes
+Provenance: gold set `data/gold.jsonl` SHA-256 `e383917514ff10694b673f614d892910917f107176e181c710611bc8b9cc8ea1` · harness commit `bbaa14f8e3f151411e12e8b4f6e05c151b308d56` — ⚠ working tree had uncommitted changes
 
 Gold set: **65 questions** · DB seed: 42 · Runs per system: 3
 
@@ -165,7 +165,7 @@ Reading: if a system shows only seed-dependent failures, its headline accuracy i
 
 | System | Mean | Mean 95% bootstrap CI | p95 |
 |---|---|---|---|
-| system_a | 0.02 ms | [0.01, 0.07] ms | 0.01 ms |
+| system_a | 0.02 ms | [0.01, 0.07] ms | 0.02 ms |
 | system_b | 0.01 ms | [0.01, 0.01] ms | 0.01 ms |
 
 The rule-based systems here answer in well under a millisecond, so these numbers are a floor, not a finding: they exist so that when an LLM-backed system is dropped into the same harness boundary, its latency cost shows up next to its accuracy gain instead of hiding behind it. A system that is 5 points more accurate but 100x slower is a different trade-off, and this table is where it becomes visible.
@@ -434,3 +434,15 @@ Split by whether the gold answer states its headline as digits (numeric) or as a
 | text | 4 | 50.0% | 0.000 | 0.000 | 0.000 |
 
 Reading: the judge matches digits only, so a text gold answer can never earn a 'correct' verdict — every correct text answer is a false negative by construction, whatever the threshold. Text answers need a different judge (a lookup, or a judge that reads words), not a tuned number matcher. The text split is small, so its kappa is a diagnostic of that blind spot, not a precise estimate — more text labels would sharpen it.
+
+### Calibration by question difficulty
+
+Split by the difficulty of the gold question each labelled answer mirrors (easy / medium / hard, as in gold.jsonl):
+
+| Difficulty | n | Agreement | Cohen's kappa | Precision | Recall |
+|---|---|---|---|---|---|
+| easy | 35 | 74.3% | 0.486 | 0.765 | 0.722 |
+| medium | 0 | 0.0% | 0.000 | 0.000 | 0.000 |
+| hard | 13 | 76.9% | 0.530 | 0.800 | 0.667 |
+
+Reading: the split does not show the judge degrading on hard questions — hard agreement (76.9%) is on par with easy (74.3%), and hard kappa (0.530) is even a touch above easy (0.486). The hard tier is where the text blind spot lives: 2 of its 7 human-correct answers are text answers the digit-matching judge can never mark correct, which is what holds hard recall at 0.667. The medium row is empty — no label mirrors a medium (date-range) question yet — so it says nothing about the judge and everything about label coverage; adding medium labels is the way to fill it. Like the answer-type split, the per-difficulty kappas are diagnostics, not precise estimates — no bootstrap CI is reported per tier.

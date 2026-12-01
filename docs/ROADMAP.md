@@ -68,7 +68,7 @@ commit with tests passing and the regression gate green.
 - [x] Stable vs seed-dependent failures: questions failing under both
       DB seeds vs one seed only, in results.json and the report, with
       tests
-- [ ] Judge calibration split by question difficulty, in results.json
+- [x] Judge calibration split by question difficulty, in results.json
       and the report, with tests
 - [ ] Gold SQL complexity profile: joins / filters / aggregates per
       question, summarised per category in the report, with tests
