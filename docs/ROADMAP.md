@@ -70,7 +70,7 @@ commit with tests passing and the regression gate green.
       tests
 - [x] Judge calibration split by question difficulty, in results.json
       and the report, with tests
-- [ ] Gold SQL complexity profile: joins / filters / aggregates per
+- [x] Gold SQL complexity profile: joins / filters / aggregates per
       question, summarised per category in the report, with tests
 
 ## Done

@@ -29,7 +29,7 @@ from .compare import compare_results, render_compare
 from .db import build_db
 from .failures import write_failures_csv
 from .judge import DISAGREEMENT_PATTERNS, calibrate
-from .metrics import evaluate_system, normalise_sql
+from .metrics import _where_conjuncts, evaluate_system, normalise_sql
 from .stats import (bootstrap_ci, bootstrap_diff_ci, mcnemar,
                     sample_size_for_difference, wilson_interval)
 from .systems import SYSTEMS
@@ -440,6 +440,96 @@ def _normalise_question(question):
     """
     s = re.sub(r"[^\w\s]", "", (question or "").lower())
     return re.sub(r"\s+", " ", s).strip()
+
+
+def profile_gold_sql(sql):
+    """Complexity of one gold SQL statement: joins, filters, aggregates.
+
+    `joins` counts JOIN keywords; `filters` counts the top-level
+    conjuncts of the WHERE clause — a BETWEEN ... AND ... range counts
+    as one filter, reusing metrics._where_conjuncts, whose BETWEEN
+    protection keeps the range's inner AND from splitting the clause;
+    `aggregates` counts COUNT / SUM / AVG / MIN / MAX calls, wherever
+    they appear (SELECT, ORDER BY). Identical repeated conjuncts
+    collapse to one, as in _where_conjuncts, and a statement with no
+    WHERE clause has zero filters.
+    """
+    s = normalise_sql(sql)
+    return {
+        "joins": len(re.findall(r"\bjoin\b", s)),
+        "filters": len(_where_conjuncts(s)),
+        "aggregates": len(re.findall(
+            r"\b(?:count|sum|avg|min|max)\s*\(", s)),
+    }
+
+
+def build_gold_complexity(gold):
+    """Per-question SQL complexity, summarised per category.
+
+    Each gold question is profiled by its gold SQL (see
+    profile_gold_sql): how many joins, filters and aggregates it
+    carries, and their sum as the question's total complexity. The
+    per-category summary averages each component over the category's
+    questions and records the maxima, so a category whose questions
+    are join-heavy or filter-heavy shows up directly — and so the
+    difficulty labels can be checked against what the SQL actually
+    asks: a category labelled easy whose gold SQL joins two tables
+    and filters twice is mislabelled, not easy. `most_complex` lists
+    the five questions with the highest total complexity (ties broken
+    by question id), the gold rows to re-check first when a category
+    looks harder than its label says.
+    """
+    questions = []
+    for item in gold:
+        profile = profile_gold_sql(item.get("gold_sql", ""))
+        questions.append({
+            "id": item["id"],
+            "category": item["category"],
+            "difficulty": item["difficulty"],
+            **profile,
+            "total": (profile["joins"] + profile["filters"]
+                      + profile["aggregates"]),
+        })
+    by_cat = {}
+    for q in questions:
+        by_cat.setdefault(q["category"], []).append(q)
+    categories = {}
+    for cat in sorted(by_cat):
+        qs = by_cat[cat]
+        n = len(qs)
+        categories[cat] = {
+            "n": n,
+            "mean_joins": sum(q["joins"] for q in qs) / n,
+            "mean_filters": sum(q["filters"] for q in qs) / n,
+            "mean_aggregates": sum(q["aggregates"] for q in qs) / n,
+            "mean_total": sum(q["total"] for q in qs) / n,
+            "max_joins": max(q["joins"] for q in qs),
+            "max_filters": max(q["filters"] for q in qs),
+            "max_aggregates": max(q["aggregates"] for q in qs),
+            "max_total": max(q["total"] for q in qs),
+        }
+    n = len(questions)
+    most_complex = sorted(questions,
+                          key=lambda q: (-q["total"], q["id"]))[:5]
+    overall = {
+        "n": n,
+        "mean_joins": (sum(q["joins"] for q in questions) / n
+                       if n else 0.0),
+        "mean_filters": (sum(q["filters"] for q in questions) / n
+                         if n else 0.0),
+        "mean_aggregates": (sum(q["aggregates"] for q in questions) / n
+                            if n else 0.0),
+        "mean_total": (sum(q["total"] for q in questions) / n
+                       if n else 0.0),
+        "most_complex": [
+            {"id": q["id"], "category": q["category"],
+             "difficulty": q["difficulty"], "joins": q["joins"],
+             "filters": q["filters"], "aggregates": q["aggregates"],
+             "total": q["total"]}
+            for q in most_complex],
+    }
+    return {"questions": questions, "categories": categories,
+            "overall": overall}
 
 
 def build_gold_duplicates(gold):
@@ -958,6 +1048,7 @@ def _run_single_seed(runs, seed, gold, calibrate_judge=True):
         "difficulty_monotonicity": build_difficulty_monotonicity(difficulties),
         "coverage_matrix": build_coverage_matrix(gold),
         "gold_duplicates": build_gold_duplicates(gold),
+        "gold_complexity": build_gold_complexity(gold),
         "split_half": build_split_half(
             gold, per_system["system_a"]["records"],
             per_system["system_b"]["records"]),
@@ -1482,6 +1573,40 @@ def render_report(res, failures_csv=None):
             L.append("Thin cells: " + ", ".join(
                 f"{c['category']} / {c['difficulty']} ({c['count']})"
                 for c in matrix["thin_cells"]) + ".")
+        L.append("")
+    complexity = res.get("gold_complexity")
+    if complexity:
+        L.append("## Gold SQL complexity profile\n")
+        L.append("Each gold question is profiled by its gold SQL: how many "
+                 "joins, how many WHERE filters, and how many aggregate "
+                 "calls (COUNT / SUM / AVG / MIN / MAX) it carries. A "
+                 "BETWEEN range counts as one filter. The table summarises "
+                 "each category; the per-question profile is in "
+                 "results.json. Read it against the difficulty labels: a "
+                 "category labelled easy whose SQL joins two tables and "
+                 "filters twice is mislabelled, not easy — and a category "
+                 "whose failures cluster where its SQL is most complex "
+                 "points at a capability gap, not a labelling one.\n")
+        L.append("| Category | n | Mean joins | Mean filters | Mean aggregates | Mean total | Max total |")
+        L.append("|---|---|---|---|---|---|---|")
+        for cat, v in complexity["categories"].items():
+            L.append(f"| {cat} | {v['n']} | {v['mean_joins']:.2f} | "
+                     f"{v['mean_filters']:.2f} | "
+                     f"{v['mean_aggregates']:.2f} | "
+                     f"{v['mean_total']:.2f} | {v['max_total']} |")
+        L.append("")
+        overall = complexity["overall"]
+        L.append(f"Overall across {overall['n']} questions: mean "
+                 f"{overall['mean_joins']:.2f} joins, "
+                 f"{overall['mean_filters']:.2f} filters, "
+                 f"{overall['mean_aggregates']:.2f} aggregates per question "
+                 f"(mean total {overall['mean_total']:.2f}).\n")
+        most = overall["most_complex"]
+        if most:
+            L.append("Most complex questions: " + ", ".join(
+                f"{q['id']} ({q['category']}, {q['joins']} join(s), "
+                f"{q['filters']} filter(s), {q['aggregates']} aggregate(s))"
+                for q in most) + ".")
         L.append("")
     dups = res.get("gold_duplicates")
     if dups:

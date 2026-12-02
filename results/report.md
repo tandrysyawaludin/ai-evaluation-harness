@@ -1,6 +1,6 @@
 # Evaluation Report — Brokerage Text-to-SQL Agent
 
-Provenance: gold set `data/gold.jsonl` SHA-256 `e383917514ff10694b673f614d892910917f107176e181c710611bc8b9cc8ea1` · harness commit `bbaa14f8e3f151411e12e8b4f6e05c151b308d56` — ⚠ working tree had uncommitted changes
+Provenance: gold set `data/gold.jsonl` SHA-256 `e383917514ff10694b673f614d892910917f107176e181c710611bc8b9cc8ea1` · harness commit `938af860d641266a90d12ab5d551961bfee211a5` — ⚠ working tree had uncommitted changes
 
 Gold set: **65 questions** · DB seed: 42 · Runs per system: 3
 
@@ -165,7 +165,7 @@ Reading: if a system shows only seed-dependent failures, its headline accuracy i
 
 | System | Mean | Mean 95% bootstrap CI | p95 |
 |---|---|---|---|
-| system_a | 0.02 ms | [0.01, 0.07] ms | 0.02 ms |
+| system_a | 0.02 ms | [0.01, 0.07] ms | 0.01 ms |
 | system_b | 0.01 ms | [0.01, 0.01] ms | 0.01 ms |
 
 The rule-based systems here answer in well under a millisecond, so these numbers are a floor, not a finding: they exist so that when an LLM-backed system is dropped into the same harness boundary, its latency cost shows up next to its accuracy gain instead of hiding behind it. A system that is 5 points more accurate but 100x slower is a different trade-off, and this table is where it becomes visible.
@@ -287,6 +287,37 @@ Every category × difficulty cell should hold enough questions for its per-categ
 Coverage: 11 of 60 cells have at least 3 questions, 11 thin, 38 empty.
 Empty cells: avg_price_by_symbol / medium, avg_price_by_symbol / hard, avg_quantity / medium, avg_quantity / hard, avg_quantity_by_side / medium, avg_quantity_by_side / hard, count_by_account / medium, count_by_account / hard, count_by_country / easy, count_by_country / medium, count_by_side / medium, count_by_side / hard, count_by_status / medium, count_by_status / hard, count_total / medium, count_total / hard, distinct_count / medium, distinct_count / hard, max_quantity / medium, max_quantity / hard, sum_quantity_by_side_symbol / easy, sum_quantity_by_side_symbol / medium, sum_quantity_by_symbol / medium, sum_quantity_by_symbol / hard, sum_quantity_filled_by_symbol / easy, sum_quantity_filled_by_symbol / medium, sum_value_by_country / easy, sum_value_by_country / medium, sum_value_by_side / medium, sum_value_by_side / hard, sum_value_by_symbol / easy, sum_value_by_symbol / medium, top_account_by_orders / easy, top_account_by_orders / medium, top_symbol_by_value / easy, top_symbol_by_value / medium, top_symbol_by_volume / easy, top_symbol_by_volume / medium.
 Thin cells: avg_quantity / easy (1), avg_quantity_by_side / easy (2), count_by_date_range / hard (2), count_by_side / easy (2), distinct_count / easy (2), max_quantity / easy (1), sum_value_by_country / hard (2), sum_value_by_side / easy (2), top_account_by_orders / hard (1), top_symbol_by_value / hard (1), top_symbol_by_volume / hard (1).
+
+## Gold SQL complexity profile
+
+Each gold question is profiled by its gold SQL: how many joins, how many WHERE filters, and how many aggregate calls (COUNT / SUM / AVG / MIN / MAX) it carries. A BETWEEN range counts as one filter. The table summarises each category; the per-question profile is in results.json. Read it against the difficulty labels: a category labelled easy whose SQL joins two tables and filters twice is mislabelled, not easy — and a category whose failures cluster where its SQL is most complex points at a capability gap, not a labelling one.
+
+| Category | n | Mean joins | Mean filters | Mean aggregates | Mean total | Max total |
+|---|---|---|---|---|---|---|
+| avg_price_by_symbol | 5 | 0.00 | 1.00 | 1.00 | 2.00 | 2 |
+| avg_quantity | 1 | 0.00 | 0.00 | 1.00 | 1.00 | 1 |
+| avg_quantity_by_side | 2 | 0.00 | 1.00 | 1.00 | 2.00 | 2 |
+| count_by_account | 5 | 0.00 | 1.00 | 1.00 | 2.00 | 2 |
+| count_by_country | 4 | 2.00 | 1.00 | 1.00 | 4.00 | 4 |
+| count_by_date_range | 10 | 0.00 | 1.20 | 1.00 | 2.20 | 3 |
+| count_by_side | 2 | 0.00 | 1.00 | 1.00 | 2.00 | 2 |
+| count_by_status | 3 | 0.00 | 1.00 | 1.00 | 2.00 | 2 |
+| count_total | 4 | 0.00 | 0.00 | 1.00 | 1.00 | 1 |
+| distinct_count | 2 | 0.00 | 0.00 | 1.00 | 1.00 | 1 |
+| max_quantity | 1 | 0.00 | 0.00 | 1.00 | 1.00 | 1 |
+| sum_quantity_by_side_symbol | 6 | 0.00 | 2.00 | 1.00 | 3.00 | 3 |
+| sum_quantity_by_symbol | 5 | 0.00 | 1.00 | 1.00 | 2.00 | 2 |
+| sum_quantity_filled_by_symbol | 3 | 0.00 | 2.00 | 1.00 | 3.00 | 3 |
+| sum_value_by_country | 2 | 2.00 | 1.00 | 1.00 | 4.00 | 4 |
+| sum_value_by_side | 2 | 0.00 | 1.00 | 1.00 | 2.00 | 2 |
+| sum_value_by_symbol | 5 | 0.00 | 1.00 | 1.00 | 2.00 | 2 |
+| top_account_by_orders | 1 | 0.00 | 0.00 | 1.00 | 1.00 | 1 |
+| top_symbol_by_value | 1 | 0.00 | 0.00 | 1.00 | 1.00 | 1 |
+| top_symbol_by_volume | 1 | 0.00 | 0.00 | 1.00 | 1.00 | 1 |
+
+Overall across 65 questions: mean 0.18 joins, 1.00 filters, 1.00 aggregates per question (mean total 2.18).
+
+Most complex questions: q010 (count_by_country, 2 join(s), 1 filter(s), 1 aggregate(s)), q011 (count_by_country, 2 join(s), 1 filter(s), 1 aggregate(s)), q012 (count_by_country, 2 join(s), 1 filter(s), 1 aggregate(s)), q013 (count_by_country, 2 join(s), 1 filter(s), 1 aggregate(s)), q051 (sum_value_by_country, 2 join(s), 1 filter(s), 1 aggregate(s)).
 
 ## Gold-set near-duplicates
 
