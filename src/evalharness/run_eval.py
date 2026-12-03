@@ -319,6 +319,81 @@ def build_flaky_questions(gold, per_question_correct, runs):
     return {"runs": runs, "flaky_count": len(rows), "questions": rows}
 
 
+def build_observed_difficulty(gold, per_question_correct_a,
+                              per_question_correct_b, runs):
+    """Observed difficulty index: how hard each question actually is.
+
+    The declared difficulty (easy / medium / hard) is a label written
+    when the gold question was authored; the observed difficulty is
+    what the systems actually do with it. Each question's observed
+    pass rate is the mean of the two systems' fractions correct over
+    the `runs` repeated evaluations, so it ranges 0 (neither system
+    ever passes it) to 1 (both systems pass it every time).
+
+    Two flags follow from the extremes, where the label and the
+    observation flatly disagree:
+
+    * harder than labelled — labelled easy or medium, observed 0.0:
+      no system ever passes it, so the label understates the question.
+    * easier than labelled — labelled medium or hard, observed 1.0:
+      both systems pass it every time, so the label overstates it.
+
+    A flag is a candidate for re-labelling, not a verdict: a question
+    can be hard for a system for the wrong reason (a blind spot, not
+    intrinsic difficulty), which is why each flagged row carries its
+    category. The per-difficulty mean pass rate is the aggregate
+    version of the same check — if "medium" averages below "hard",
+    the ladder itself is suspect, whatever any single question says.
+    """
+    if runs < 1:
+        raise ValueError("runs must be at least 1")
+    if not (len(gold) == len(per_question_correct_a)
+            == len(per_question_correct_b)):
+        raise ValueError(
+            "cannot build observed-difficulty index: gold size and "
+            f"per-question counts differ ({len(gold)} vs "
+            f"{len(per_question_correct_a)} vs "
+            f"{len(per_question_correct_b)})")
+    questions = []
+    for item, ca, cb in zip(gold, per_question_correct_a,
+                            per_question_correct_b):
+        frac_a = ca / runs
+        frac_b = cb / runs
+        questions.append({
+            "id": item["id"],
+            "category": item["category"],
+            "difficulty": item["difficulty"],
+            "system_a_fraction_correct": frac_a,
+            "system_b_fraction_correct": frac_b,
+            "observed_pass_rate": (frac_a + frac_b) / 2,
+        })
+    difficulty_order = {"easy": 0, "medium": 1, "hard": 2}
+    by_difficulty = {}
+    for q in questions:
+        by_difficulty.setdefault(q["difficulty"], []).append(
+            q["observed_pass_rate"])
+    by_difficulty = {
+        d: {"n": len(rates),
+            "mean_observed_pass_rate": sum(rates) / len(rates)}
+        for d, rates in sorted(
+            by_difficulty.items(),
+            key=lambda kv: (difficulty_order.get(kv[0], 99), kv[0]))}
+    harder = [q for q in questions
+              if q["difficulty"] in ("easy", "medium")
+              and q["observed_pass_rate"] == 0.0]
+    easier = [q for q in questions
+              if q["difficulty"] in ("medium", "hard")
+              and q["observed_pass_rate"] == 1.0]
+    return {
+        "runs": runs,
+        "questions": questions,
+        "by_difficulty": by_difficulty,
+        "harder_than_labelled": harder,
+        "easier_than_labelled": easier,
+        "flagged_count": len(harder) + len(easier),
+    }
+
+
 # The fixed error taxonomy from metrics.categorise_error, in the order
 # its docstring lists them: a missing answer, a crash, an empty answer,
 # then the wrong-result split (join / aggregation / filter / generic).
@@ -937,18 +1012,19 @@ def _run_single_seed(runs, seed, gold, calibrate_judge=True):
 
     per_system = {}
     correctness = {}
+    per_question_correct = {}
     for name, fn in SYSTEMS.items():
         result = evaluate_system(conn, fn, gold)
         correct_flags = [r["execution_correct"] for r in result["records"]]
         correctness[name] = correct_flags
 
         # Repeated-run stability: each question attempted `runs` times.
-        per_question_correct = [0] * len(gold)
+        per_question_correct[name] = [0] * len(gold)
         for _ in range(runs):
             again = evaluate_system(conn, fn, gold)
             for i, r in enumerate(again["records"]):
-                per_question_correct[i] += int(r["execution_correct"])
-        frac = [c / runs for c in per_question_correct]
+                per_question_correct[name][i] += int(r["execution_correct"])
+        frac = [c / runs for c in per_question_correct[name]]
 
         n, k = result["n"], sum(correct_flags)
         per_system[name] = {
@@ -963,9 +1039,9 @@ def _run_single_seed(runs, seed, gold, calibrate_judge=True):
             "latency": result["latency"],
             "pass_consistency_mean": sum(frac) / len(frac) if frac else 0.0,
             "questions_correct_on_every_run": (
-                sum(1 for c in per_question_correct if c == runs) / len(gold)),
+                sum(1 for c in per_question_correct[name] if c == runs) / len(gold)),
             "flaky_questions": build_flaky_questions(
-                gold, per_question_correct, runs),
+                gold, per_question_correct[name], runs),
             "error_counts": dict(Counter(
                 r["error"] for r in result["records"] if r["error"])),
             "records": result["records"],
@@ -1046,6 +1122,9 @@ def _run_single_seed(runs, seed, gold, calibrate_judge=True):
         "stratified_accuracy": stratified,
         "leave_one_out": leave_one_out,
         "difficulty_monotonicity": build_difficulty_monotonicity(difficulties),
+        "observed_difficulty": build_observed_difficulty(
+            gold, per_question_correct["system_a"],
+            per_question_correct["system_b"], runs),
         "coverage_matrix": build_coverage_matrix(gold),
         "gold_duplicates": build_gold_duplicates(gold),
         "gold_complexity": build_gold_complexity(gold),
@@ -1537,6 +1616,58 @@ def render_report(res, failures_csv=None):
                         f"by {v['gap']:.0%}")
                 L.append(f"- {name}: **not monotonic** — "
                          + "; ".join(parts) + ".")
+        L.append("")
+    observed = res.get("observed_difficulty")
+    if observed:
+        L.append("## Observed difficulty index\n")
+        L.append("The declared difficulty is a label written when the "
+                 "question was authored; the observed difficulty is what "
+                 "the systems actually do with it. A question's observed "
+                 "pass rate is the mean of the two systems' fractions "
+                 "correct over the repeated runs, so 0 means neither "
+                 "system ever passes it and 1 means both pass it every "
+                 "time. Read the per-difficulty means against the "
+                 "labels: if a harder difficulty averages above an "
+                 "easier one, the ladder itself is suspect — and the "
+                 "flagged questions are the individual labels to "
+                 "re-check first. A flag is a candidate for "
+                 "re-labelling, not a verdict: a question can be hard "
+                 "for a system because of a blind spot rather than "
+                 "intrinsic difficulty.\n")
+        L.append("| Difficulty | n | Mean observed pass rate |")
+        L.append("|---|---|---|")
+        for diff, v in observed["by_difficulty"].items():
+            L.append(f"| {diff} | {v['n']} | "
+                     f"{v['mean_observed_pass_rate']:.2f} |")
+        L.append("")
+        harder = observed["harder_than_labelled"]
+        easier = observed["easier_than_labelled"]
+        if not harder and not easier:
+            L.append("No question is flagged: every easy / medium "
+                     "question is passed at least sometimes, and no "
+                     "medium / hard question is passed every time by "
+                     "both systems — the labels survive this check.")
+        else:
+            if harder:
+                L.append(f"**{len(harder)} harder than labelled** "
+                         f"(labelled easy / medium, observed pass rate "
+                         f"0.00 — neither system ever passes them):\n")
+                L.append("| ID | Category | Labelled |")
+                L.append("|---|---|---|")
+                for q in harder:
+                    L.append(f"| {q['id']} | {q['category']} | "
+                             f"{q['difficulty']} |")
+                L.append("")
+            if easier:
+                L.append(f"**{len(easier)} easier than labelled** "
+                         f"(labelled medium / hard, observed pass rate "
+                         f"1.00 — both systems pass them every time):\n")
+                L.append("| ID | Category | Labelled |")
+                L.append("|---|---|---|")
+                for q in easier:
+                    L.append(f"| {q['id']} | {q['category']} | "
+                             f"{q['difficulty']} |")
+                L.append("")
         L.append("")
     matrix = res.get("coverage_matrix")
     if matrix:

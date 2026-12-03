@@ -72,6 +72,25 @@ commit with tests passing and the regression gate green.
       and the report, with tests
 - [x] Gold SQL complexity profile: joins / filters / aggregates per
       question, summarised per category in the report, with tests
+- [x] Observed difficulty index: per-question pass rate across the
+      repeated runs, pooled across both systems, compared with the
+      declared difficulty — flag questions labelled easy / medium that
+      neither system ever passes and questions labelled medium / hard
+      that both systems always pass, plus a per-difficulty mean pass
+      rate, in results.json and the report, with tests
+- [ ] Human-label coverage: per-category share of gold questions with
+      human labels, flagging categories with no labels or thin (< 3)
+      label coverage, in the report, with tests
+- [ ] Error-type × difficulty cross-tab in the report: which error
+      types cluster at which difficulty, with tests
+- [ ] Gold SQL canonical-form near-duplicates: normalise away table
+      aliases and quoting in gold SQL and flag groups that match only
+      after canonicalisation, extending the near-duplicate check, with
+      tests
+- [ ] Results staleness warning: when the report is rendered from a
+      results.json whose recorded harness commit differs from the
+      current checkout, warn in the report header that the numbers
+      predate the current harness, with tests
 
 ## Done
 

@@ -1,6 +1,6 @@
 # Evaluation Report — Brokerage Text-to-SQL Agent
 
-Provenance: gold set `data/gold.jsonl` SHA-256 `e383917514ff10694b673f614d892910917f107176e181c710611bc8b9cc8ea1` · harness commit `938af860d641266a90d12ab5d551961bfee211a5` — ⚠ working tree had uncommitted changes
+Provenance: gold set `data/gold.jsonl` SHA-256 `e383917514ff10694b673f614d892910917f107176e181c710611bc8b9cc8ea1` · harness commit `192a4cb84051c1fec1f7e820e7d2c7c1dae2d7c7` — ⚠ working tree had uncommitted changes
 
 Gold set: **65 questions** · DB seed: 42 · Runs per system: 3
 
@@ -165,7 +165,7 @@ Reading: if a system shows only seed-dependent failures, its headline accuracy i
 
 | System | Mean | Mean 95% bootstrap CI | p95 |
 |---|---|---|---|
-| system_a | 0.02 ms | [0.01, 0.07] ms | 0.01 ms |
+| system_a | 0.02 ms | [0.01, 0.07] ms | 0.02 ms |
 | system_b | 0.01 ms | [0.01, 0.01] ms | 0.01 ms |
 
 The rule-based systems here answer in well under a millisecond, so these numbers are a floor, not a finding: they exist so that when an LLM-backed system is dropped into the same harness boundary, its latency cost shows up next to its accuracy gain instead of hiding behind it. A system that is 5 points more accurate but 100x slower is a different trade-off, and this table is where it becomes visible.
@@ -256,6 +256,30 @@ Accuracy should fall easy → medium → hard: harder questions should be harder
 
 - system_a: **not monotonic** — hard 32% (n=25) beats medium 0% (n=4) by 32%.
 - system_b: **monotonic** — accuracy falls easy → medium → hard as it should.
+
+## Observed difficulty index
+
+The declared difficulty is a label written when the question was authored; the observed difficulty is what the systems actually do with it. A question's observed pass rate is the mean of the two systems' fractions correct over the repeated runs, so 0 means neither system ever passes it and 1 means both pass it every time. Read the per-difficulty means against the labels: if a harder difficulty averages above an easier one, the ladder itself is suspect — and the flagged questions are the individual labels to re-check first. A flag is a candidate for re-labelling, not a verdict: a question can be hard for a system because of a blind spot rather than intrinsic difficulty.
+
+| Difficulty | n | Mean observed pass rate |
+|---|---|---|
+| easy | 36 | 0.79 |
+| medium | 4 | 0.50 |
+| hard | 25 | 0.66 |
+
+**8 easier than labelled** (labelled medium / hard, observed pass rate 1.00 — both systems pass them every time):
+
+| ID | Category | Labelled |
+|---|---|---|
+| q019 | sum_value_by_symbol | hard |
+| q020 | sum_value_by_symbol | hard |
+| q021 | sum_value_by_symbol | hard |
+| q022 | sum_value_by_symbol | hard |
+| q023 | sum_value_by_symbol | hard |
+| q035 | top_symbol_by_volume | hard |
+| q036 | top_symbol_by_value | hard |
+| q037 | top_account_by_orders | hard |
+
 
 ## Gold-set coverage matrix
 
