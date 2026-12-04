@@ -86,6 +86,11 @@ instruments get calibrated before use:
   for the "correct" class and a full **confusion matrix**.
 - Disagreements are data. They are listed and inspected; a judge with
   kappa below ~0.6 should not gate a release, whatever its raw accuracy.
+- Calibration is only as good as label coverage: the report carries a
+  per-category count of the labels, flagging categories with no labels
+  or fewer than 3. A category with no labels is one the kappa says
+  nothing about — unmeasured, not good — so growing the label set
+  starts there.
 
 ## 5. Non-determinism
 

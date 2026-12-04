@@ -24,7 +24,7 @@ ROOT = os.path.normpath(os.path.join(os.path.dirname(__file__), "..", ".."))
 
 GOLD_FIELDS = {"id", "question", "gold_sql", "category", "difficulty"}
 LABEL_FIELDS = {"id", "gold_answer", "candidate_answer", "human_label",
-                "difficulty"}
+                "difficulty", "category"}
 DIFFICULTIES = {"easy", "medium", "hard"}
 HUMAN_LABELS = {"correct", "incorrect"}
 # Tables in the seeded brokerage database (see db.py).
@@ -135,6 +135,11 @@ def validate_labels(items):
                           f"{sorted(DIFFICULTIES)}")
         elif "difficulty" in item and not isinstance(difficulty, str):
             errors.append(f"{where}: difficulty must be a string")
+        # The category is the category of the gold question the label's
+        # gold answer mirrors (see judge.build_human_labels); label
+        # coverage is reported per category, so a label without one
+        # cannot be placed.
+        _check_nonempty_str(item, "category", where, errors)
     return errors
 
 

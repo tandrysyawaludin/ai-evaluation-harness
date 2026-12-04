@@ -20,7 +20,8 @@ def gold_item(**overrides):
 def label_item(**overrides):
     item = {"id": "h01", "gold_answer": "360 orders were placed in total.",
             "candidate_answer": "There were 360 orders in total.",
-            "human_label": "correct", "difficulty": "easy"}
+            "human_label": "correct", "difficulty": "easy",
+            "category": "count_total"}
     item.update(overrides)
     return item
 
@@ -76,6 +77,13 @@ class TestLabelValidation(unittest.TestCase):
     def test_bad_label_difficulty(self):
         errors = validate.validate_labels([label_item(difficulty="extreme")])
         self.assertTrue(any("difficulty 'extreme'" in e for e in errors))
+
+    def test_missing_label_category_reported(self):
+        item = label_item()
+        del item["category"]
+        errors = validate.validate_labels([item])
+        self.assertTrue(any("missing required field 'category'" in e
+                            for e in errors))
 
     def test_empty_labels_is_error(self):
         self.assertEqual(validate.validate_labels([]),

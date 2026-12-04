@@ -78,7 +78,7 @@ commit with tests passing and the regression gate green.
       neither system ever passes and questions labelled medium / hard
       that both systems always pass, plus a per-difficulty mean pass
       rate, in results.json and the report, with tests
-- [ ] Human-label coverage: per-category share of gold questions with
+- [x] Human-label coverage: per-category share of gold questions with
       human labels, flagging categories with no labels or thin (< 3)
       label coverage, in the report, with tests
 - [ ] Error-type × difficulty cross-tab in the report: which error

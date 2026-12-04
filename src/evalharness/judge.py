@@ -339,36 +339,50 @@ def build_human_labels():
     easy. The current set is 35 easy / 0 medium / 13 hard — no label
     mirrors a date-range question yet, so the medium split is empty
     until medium labels are added; the split reports that honestly
-    instead of hiding the gap."""
+    instead of hiding the gap.
+
+    Each label also carries the category of that gold question, so
+    label coverage can be reported per category (see
+    run_eval.build_label_coverage). Where no gold question asks the
+    label's answer verbatim, the category is the nearest family: a
+    traded-value answer with no symbol, a most-common-status answer,
+    and a busiest-client answer are labelled sum_value_by_symbol,
+    count_by_status and top_account_by_orders respectively."""
     labels = []
 
-    def add(gold, cand, human, difficulty="easy"):
+    def add(gold, cand, human, difficulty, category):
         labels.append({"id": f"h{len(labels)+1:02d}", "gold_answer": gold,
                        "candidate_answer": cand, "human_label": human,
-                       "difficulty": difficulty})
+                       "difficulty": difficulty, "category": category})
 
     # --- straightforward answers (judge agrees) ---
     # The correct and the incorrect sets share the same gold answers
-    # in the same order, so the gold/difficulty list is written once
+    # in the same order, so the gold/difficulty/category list is written once
     # and each set supplies only its candidates.
     straightforward = [
-        ("360 orders were placed in total.", "easy"),
-        ("The total quantity traded for AAPL was 4,250.", "easy"),
-        ("There were 185 BUY orders.", "easy"),
-        ("The average price for MSFT was 421.55.", "easy"),
-        ("42 orders have status CANCELLED.", "easy"),
-        ("Account 3 placed 17 orders.", "easy"),
-        ("The largest order quantity was 200.", "easy"),
-        ("There are 24 clients.", "easy"),
-        ("The total traded value for NVDA was 918,240.50.", "hard"),
-        ("Japan clients placed 61 orders.", "hard"),
-        ("There are 38 accounts.", "easy"),
-        ("SELL orders totalled 1,975 shares for TSLA.", "hard"),
-        ("The average order quantity was 54.2.", "easy"),
-        ("12 distinct symbols appear in orders.", "easy"),
-        ("Account 7 placed the most orders, with 29.", "hard"),
-        ("PENDING orders numbered 35.", "easy"),
-        ("The total BUY traded value was 2,410,300.75.", "easy"),
+        ("360 orders were placed in total.", "easy", "count_total"),
+        ("The total quantity traded for AAPL was 4,250.", "easy",
+         "sum_quantity_by_symbol"),
+        ("There were 185 BUY orders.", "easy", "count_by_side"),
+        ("The average price for MSFT was 421.55.", "easy",
+         "avg_price_by_symbol"),
+        ("42 orders have status CANCELLED.", "easy", "count_by_status"),
+        ("Account 3 placed 17 orders.", "easy", "count_by_account"),
+        ("The largest order quantity was 200.", "easy", "max_quantity"),
+        ("There are 24 clients.", "easy", "count_total"),
+        ("The total traded value for NVDA was 918,240.50.", "hard",
+         "sum_value_by_symbol"),
+        ("Japan clients placed 61 orders.", "hard", "count_by_country"),
+        ("There are 38 accounts.", "easy", "count_total"),
+        ("SELL orders totalled 1,975 shares for TSLA.", "hard",
+         "sum_quantity_by_side_symbol"),
+        ("The average order quantity was 54.2.", "easy", "avg_quantity"),
+        ("12 distinct symbols appear in orders.", "easy", "distinct_count"),
+        ("Account 7 placed the most orders, with 29.", "hard",
+         "top_account_by_orders"),
+        ("PENDING orders numbered 35.", "easy", "count_by_status"),
+        ("The total BUY traded value was 2,410,300.75.", "easy",
+         "sum_value_by_side"),
     ]
     correct_candidates = [
         "There were 360 orders in total.",
@@ -408,62 +422,77 @@ def build_human_labels():
         "52 orders are PENDING.",
         "BUY value totalled 1,900,000.00.",
     ]
-    for (g, d), c in zip(straightforward, correct_candidates):
-        add(g, c, "correct", d)
-    for (g, d), c in zip(straightforward, incorrect_candidates):
-        add(g, c, "incorrect", d)
+    for (g, d, cat), c in zip(straightforward, correct_candidates):
+        add(g, c, "correct", d, cat)
+    for (g, d, cat), c in zip(straightforward, incorrect_candidates):
+        add(g, c, "incorrect", d, cat)
 
     # --- judge false positives: gold number present, answer still wrong ---
     fp_pairs = [
         ("The total quantity traded for NVDA was 12,400.",
-         "The total quantity traded for AAPL was 12,400.", "easy"),  # wrong symbol
+         "The total quantity traded for AAPL was 12,400.", "easy",
+         "sum_quantity_by_symbol"),  # wrong symbol
         ("There were 185 BUY orders.",
-         "There were 185 SELL orders and 90 BUY orders.", "easy"),  # wrong side
+         "There were 185 SELL orders and 90 BUY orders.", "easy",
+         "count_by_side"),  # wrong side
         ("Account 3 placed 17 orders.",
-         "Account 17 placed 3 orders, the busiest of any account.", "easy"),  # swapped figures, gold num present as account id text? numbers: 17 present
+         "Account 17 placed 3 orders, the busiest of any account.", "easy",
+         "count_by_account"),  # swapped figures, gold num present as account id text? numbers: 17 present
         ("Japan clients placed 61 orders.",
-         "Canada clients placed 61 orders.", "hard"),  # wrong country
+         "Canada clients placed 61 orders.", "hard",
+         "count_by_country"),  # wrong country
         ("The average price for MSFT was 421.55.",
-         "The average quantity for MSFT was 421.55 shares.", "easy"),  # wrong metric
+         "The average quantity for MSFT was 421.55 shares.", "easy",
+         "avg_price_by_symbol"),  # wrong metric
     ]
-    for g, c, d in fp_pairs:
-        add(g, c, "incorrect", d)
+    for g, c, d, cat in fp_pairs:
+        add(g, c, "incorrect", d, cat)
 
     # --- judge false negatives: answer correct, number not verbatim ---
     fn_pairs = [
         ("360 orders were placed in total.",
-         "Three hundred sixty orders were placed in total."),  # words, no digits
+         "Three hundred sixty orders were placed in total.", "count_total"),  # words, no digits
         ("The total traded value was 1,234,500.",
-         "The total traded value was about 1.23 million."),  # rounded
+         "The total traded value was about 1.23 million.",
+         "sum_value_by_symbol"),  # rounded — no gold question asks for
+        # the plain total traded value; the traded-value family is the
+        # nearest category
         ("The average order quantity was 54.20.",
-         "The average order quantity was roughly fifty-four."),  # words
+         "The average order quantity was roughly fifty-four.", "avg_quantity"),  # words
         ("There were 200 shares in the largest order.",
-         "The largest order was for two hundred shares."),  # words
+         "The largest order was for two hundred shares.", "max_quantity"),  # words
         ("Account 5 placed 20 orders.",
-         "Account 5 placed twenty orders."),  # words
+         "Account 5 placed twenty orders.", "count_by_account"),  # words
     ]
-    for g, c in fn_pairs:
-        add(g, c, "correct", "easy")
+    for g, c, cat in fn_pairs:
+        add(g, c, "correct", "easy", cat)
 
     # --- text answers: gold answer with no digits at all ---
     # The judge matches numbers only, so it says "incorrect" to all
     # four; the two correct ones are false negatives by construction,
     # the two incorrect ones true negatives. That is the point: the
     # answer-type split measures a structural blind spot, not a
-    # borderline call. All four mirror top-N gold questions, so they
-    # are hard — which is also why the hard split trails the easy one.
+    # borderline call. The first two mirror top-N gold questions; the
+    # last two are the nearest categories for answers no gold question
+    # asks verbatim (most-common status, busiest client by country).
+    # All four are hard — which is also why the hard split trails the
+    # easy one.
     text_pairs = [
         ("The symbol with the highest traded value was NVDA.",
-         "NVDA had the highest traded value.", "correct", "hard"),
+         "NVDA had the highest traded value.", "correct", "hard",
+         "top_symbol_by_value"),
         ("The symbol with the most orders was AAPL.",
-         "AAPL placed the most orders.", "correct", "hard"),
+         "AAPL placed the most orders.", "correct", "hard",
+         "top_symbol_by_volume"),
         ("The most common order status was FILLED.",
-         "Most orders were CANCELLED.", "incorrect", "hard"),
+         "Most orders were CANCELLED.", "incorrect", "hard",
+         "count_by_status"),
         ("The client with the most orders was based in Japan.",
-         "The busiest client was based in Canada.", "incorrect", "hard"),
+         "The busiest client was based in Canada.", "incorrect", "hard",
+         "top_account_by_orders"),
     ]
-    for g, c, human, d in text_pairs:
-        add(g, c, human, d)
+    for g, c, human, d, cat in text_pairs:
+        add(g, c, human, d, cat)
 
     return labels
 

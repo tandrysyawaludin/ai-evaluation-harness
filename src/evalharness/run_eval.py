@@ -505,6 +505,65 @@ def build_coverage_matrix(gold, thin_threshold=3):
     }
 
 
+def build_label_coverage(gold, labels, thin_threshold=3):
+    """Per-category human-label coverage of the gold set.
+
+    The judge is calibrated on the human labels, so a category with
+    no labels is a category the calibration says nothing about — the
+    kappa there is unmeasured, not good. Each label carries the
+    category of the gold question its gold answer mirrors (see
+    judge.build_human_labels), so a category's label count is the
+    count of labels mirroring its questions.
+
+    `share` is labels per gold question in the category, not a
+    fraction of questions covered: a mirrored gold answer usually
+    carries two labels (one correct, one incorrect candidate), so a
+    fully labelled category scores around 2.00, and a share above 1
+    is normal, not an error. A category with no labels has status
+    "none"; one with fewer than `thin_threshold` labels is "thin".
+
+    Labels whose category has no gold question in this run — the
+    `--category` case, where the run covers a subset of the gold
+    set — are out of scope for this run's coverage and are not
+    counted. The builder assumes schema-valid labels (see
+    validate.validate_labels).
+    """
+    categories = sorted({item["category"] for item in gold})
+    gold_counts = Counter(item["category"] for item in gold)
+    label_counts = Counter(l.get("category") for l in labels
+                           if l.get("category") in gold_counts)
+    per_category = {}
+    for cat in categories:
+        n_labels = label_counts.get(cat, 0)
+        n_gold = gold_counts[cat]
+        if n_labels == 0:
+            status = "none"
+        elif n_labels < thin_threshold:
+            status = "thin"
+        else:
+            status = "covered"
+        per_category[cat] = {
+            "gold_questions": n_gold,
+            "label_count": n_labels,
+            "share": n_labels / n_gold if n_gold else 0.0,
+            "status": status,
+        }
+    counted = sum(label_counts.values())
+    return {
+        "thin_threshold": thin_threshold,
+        "categories": per_category,
+        "no_label_categories": [cat for cat in categories
+                                if per_category[cat]["status"] == "none"],
+        "thin_categories": [{"category": cat,
+                             "label_count": per_category[cat]["label_count"]}
+                            for cat in categories
+                            if per_category[cat]["status"] == "thin"],
+        "total_labels": counted,
+        "total_gold_questions": len(gold),
+        "overall_share": counted / len(gold) if gold else 0.0,
+    }
+
+
 def _normalise_question(question):
     """Question text with case, punctuation and whitespace ignored.
 
@@ -1081,6 +1140,7 @@ def _run_single_seed(runs, seed, gold, calibrate_judge=True):
     errors_a = [r for r in per_system["system_a"]["records"] if r["error"]]
 
     judge_result = None
+    label_coverage = None
     if calibrate_judge:
         labels_path = os.path.join(ROOT, "data", "human_labels.jsonl")
         if os.path.exists(labels_path):
@@ -1094,6 +1154,7 @@ def _run_single_seed(runs, seed, gold, calibrate_judge=True):
                 {k: d[k] for k in ("id", "gold_answer", "candidate_answer",
                                    "human_label", "judge_label", "pattern")}
                 for d in judge_result["disagreements"]]
+            label_coverage = build_label_coverage(gold, labels)
 
     try:
         n_needed = sample_size_for_difference(
@@ -1136,6 +1197,7 @@ def _run_single_seed(runs, seed, gold, calibrate_judge=True):
             per_system["system_b"]["records"]),
         "system_a_errors": errors_a,
         "judge_calibration": judge_result,
+        "label_coverage": label_coverage,
     }
 
 
@@ -2013,6 +2075,54 @@ def render_report(res, failures_csv=None):
                      "fill it. Like the answer-type split, the per-"
                      "difficulty kappas are diagnostics, not precise "
                      "estimates — no bootstrap CI is reported per tier.")
+    coverage = res.get("label_coverage")
+    if coverage:
+        L.append("## Human-label coverage by category\n")
+        L.append("The judge is calibrated on the human labels, so a "
+                 "category with no labels is a category the calibration "
+                 "says nothing about: the kappa above is unmeasured "
+                 "there, not good. Each label carries the category of "
+                 "the gold question its gold answer mirrors, so this "
+                 "table counts, per category, how many labels mirror "
+                 "its questions. \"Labels per gold question\" is labels "
+                 "divided by gold questions — a mirrored gold answer "
+                 "usually carries two labels (one correct, one "
+                 "incorrect candidate), so a fully labelled category "
+                 "scores around 2.00 and a share above 1 is normal, "
+                 "not an error. A category with no labels, or fewer "
+                 "than " + str(coverage["thin_threshold"]) + ", is where "
+                 "growing the label set should start.\n")
+        L.append("| Category | Gold questions | Human labels | Labels per gold question | Status |")
+        L.append("|---|---|---|---|---|")
+        status_text = {"none": "⚠ no labels",
+                       "thin": ("⚠ thin (< "
+                                + str(coverage["thin_threshold"]) + ")"),
+                       "covered": "✓"}
+        for cat, v in coverage["categories"].items():
+            L.append(f"| {cat} | {v['gold_questions']} | {v['label_count']} | "
+                     f"{v['share']:.2f} | {status_text[v['status']]} |")
+        L.append("")
+        n_none = len(coverage["no_label_categories"])
+        n_thin = len(coverage["thin_categories"])
+        n_cats = len(coverage["categories"])
+        L.append(f"Coverage: {n_cats - n_none - n_thin} of {n_cats} "
+                 f"categories have at least {coverage['thin_threshold']} "
+                 f"labels, {n_thin} thin, {n_none} with no labels — "
+                 f"{coverage['total_labels']} labels for "
+                 f"{coverage['total_gold_questions']} gold questions "
+                 f"({coverage['overall_share']:.2f} per question).")
+        if coverage["no_label_categories"]:
+            parts = []
+            for cat in coverage["no_label_categories"]:
+                n = coverage["categories"][cat]["gold_questions"]
+                parts.append(f"{cat} ({n} gold "
+                             f"{'question' if n == 1 else 'questions'})")
+            L.append("No labels at all: " + ", ".join(parts) + ".")
+        if coverage["thin_categories"]:
+            L.append("Thin: " + ", ".join(
+                f"{c['category']} ({c['label_count']})"
+                for c in coverage["thin_categories"]) + ".")
+        L.append("")
     L.append("")
     return "\n".join(L)
 

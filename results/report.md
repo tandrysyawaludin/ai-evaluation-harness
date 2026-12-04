@@ -1,6 +1,6 @@
 # Evaluation Report — Brokerage Text-to-SQL Agent
 
-Provenance: gold set `data/gold.jsonl` SHA-256 `e383917514ff10694b673f614d892910917f107176e181c710611bc8b9cc8ea1` · harness commit `192a4cb84051c1fec1f7e820e7d2c7c1dae2d7c7` — ⚠ working tree had uncommitted changes
+Provenance: gold set `data/gold.jsonl` SHA-256 `e383917514ff10694b673f614d892910917f107176e181c710611bc8b9cc8ea1` · harness commit `8634dc9be0815669b3b5a8085f81d8ff237421d1` — ⚠ working tree had uncommitted changes
 
 Gold set: **65 questions** · DB seed: 42 · Runs per system: 3
 
@@ -166,7 +166,7 @@ Reading: if a system shows only seed-dependent failures, its headline accuracy i
 | System | Mean | Mean 95% bootstrap CI | p95 |
 |---|---|---|---|
 | system_a | 0.02 ms | [0.01, 0.07] ms | 0.02 ms |
-| system_b | 0.01 ms | [0.01, 0.01] ms | 0.01 ms |
+| system_b | 0.01 ms | [0.01, 0.01] ms | 0.02 ms |
 
 The rule-based systems here answer in well under a millisecond, so these numbers are a floor, not a finding: they exist so that when an LLM-backed system is dropped into the same harness boundary, its latency cost shows up next to its accuracy gain instead of hiding behind it. A system that is 5 points more accurate but 100x slower is a different trade-off, and this table is where it becomes visible.
 
@@ -501,3 +501,34 @@ Split by the difficulty of the gold question each labelled answer mirrors (easy 
 | hard | 13 | 76.9% | 0.530 | 0.800 | 0.667 |
 
 Reading: the split does not show the judge degrading on hard questions — hard agreement (76.9%) is on par with easy (74.3%), and hard kappa (0.530) is even a touch above easy (0.486). The hard tier is where the text blind spot lives: 2 of its 7 human-correct answers are text answers the digit-matching judge can never mark correct, which is what holds hard recall at 0.667. The medium row is empty — no label mirrors a medium (date-range) question yet — so it says nothing about the judge and everything about label coverage; adding medium labels is the way to fill it. Like the answer-type split, the per-difficulty kappas are diagnostics, not precise estimates — no bootstrap CI is reported per tier.
+## Human-label coverage by category
+
+The judge is calibrated on the human labels, so a category with no labels is a category the calibration says nothing about: the kappa above is unmeasured there, not good. Each label carries the category of the gold question its gold answer mirrors, so this table counts, per category, how many labels mirror its questions. "Labels per gold question" is labels divided by gold questions — a mirrored gold answer usually carries two labels (one correct, one incorrect candidate), so a fully labelled category scores around 2.00 and a share above 1 is normal, not an error. A category with no labels, or fewer than 3, is where growing the label set should start.
+
+| Category | Gold questions | Human labels | Labels per gold question | Status |
+|---|---|---|---|---|
+| avg_price_by_symbol | 5 | 3 | 0.60 | ✓ |
+| avg_quantity | 1 | 3 | 3.00 | ✓ |
+| avg_quantity_by_side | 2 | 0 | 0.00 | ⚠ no labels |
+| count_by_account | 5 | 4 | 0.80 | ✓ |
+| count_by_country | 4 | 3 | 0.75 | ✓ |
+| count_by_date_range | 10 | 0 | 0.00 | ⚠ no labels |
+| count_by_side | 2 | 3 | 1.50 | ✓ |
+| count_by_status | 3 | 5 | 1.67 | ✓ |
+| count_total | 4 | 7 | 1.75 | ✓ |
+| distinct_count | 2 | 2 | 1.00 | ⚠ thin (< 3) |
+| max_quantity | 1 | 3 | 3.00 | ✓ |
+| sum_quantity_by_side_symbol | 6 | 2 | 0.33 | ⚠ thin (< 3) |
+| sum_quantity_by_symbol | 5 | 3 | 0.60 | ✓ |
+| sum_quantity_filled_by_symbol | 3 | 0 | 0.00 | ⚠ no labels |
+| sum_value_by_country | 2 | 0 | 0.00 | ⚠ no labels |
+| sum_value_by_side | 2 | 2 | 1.00 | ⚠ thin (< 3) |
+| sum_value_by_symbol | 5 | 3 | 0.60 | ✓ |
+| top_account_by_orders | 1 | 3 | 3.00 | ✓ |
+| top_symbol_by_value | 1 | 1 | 1.00 | ⚠ thin (< 3) |
+| top_symbol_by_volume | 1 | 1 | 1.00 | ⚠ thin (< 3) |
+
+Coverage: 11 of 20 categories have at least 3 labels, 5 thin, 4 with no labels — 48 labels for 65 gold questions (0.74 per question).
+No labels at all: avg_quantity_by_side (2 gold questions), count_by_date_range (10 gold questions), sum_quantity_filled_by_symbol (3 gold questions), sum_value_by_country (2 gold questions).
+Thin: distinct_count (2), sum_quantity_by_side_symbol (2), sum_value_by_side (2), top_symbol_by_value (1), top_symbol_by_volume (1).
+
