@@ -81,7 +81,7 @@ commit with tests passing and the regression gate green.
 - [x] Human-label coverage: per-category share of gold questions with
       human labels, flagging categories with no labels or thin (< 3)
       label coverage, in the report, with tests
-- [ ] Error-type × difficulty cross-tab in the report: which error
+- [x] Error-type × difficulty cross-tab in the report: which error
       types cluster at which difficulty, with tests
 - [ ] Gold SQL canonical-form near-duplicates: normalise away table
       aliases and quoting in gold SQL and flag groups that match only

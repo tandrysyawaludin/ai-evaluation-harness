@@ -45,7 +45,10 @@ Principles:
   an error-type × category cross-tab per system, so a failure mode that
   clusters in one kind of question (e.g. `wrong_filter` on date-range
   questions) is visible at a glance, with the dominant error per
-  category bolded. Every failure is also
+  category bolded. A companion error-type × difficulty cross-tab shows
+  the same split across the easy / medium / hard ladder, so a failure
+  mode that dominates easy questions too reads as a basic capability
+  gap rather than a hard-question problem. Every failure is also
   exported to `results/failures.csv` — one row per failed question per
   system (question, category, difficulty, error, candidate SQL, gold
   SQL, exact match, latency) — so a human can triage the errors in a

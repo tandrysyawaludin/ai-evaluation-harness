@@ -402,40 +402,47 @@ ERROR_TYPES = ("no_sql_generated", "execution_error", "empty_result",
                "wrong_result")
 
 
-def _cross_tab_for_records(records):
-    """One system's error-type × category cross-tab.
+def _cross_tab_cells(records, groups, group_key):
+    """Count one system's failures per group × error type.
 
-    `cells[category][error]` counts that system's failures of that
-    error type in that category; every category × error cell exists,
-    even when zero, so a column that is all zeros says that error
-    never happens anywhere. `dominant_error[category]` is the error
-    type with the most failures in that category — the failure mode to
-    fix first for that kind of question — or None when the category
+    `groups` is the ordered list of group values (categories, or
+    difficulties in easy → medium → hard order); every group × error
+    cell exists, even when zero, so a column that is all zeros says
+    that error never happens anywhere. `dominant_error[group]` is the
+    error type with the most failures in that group — the failure mode
+    to fix first for that kind of question — or None when the group
     has no failures; ties break in ERROR_TYPES order, so the result
     is deterministic.
     """
-    categories = sorted({r["category"] for r in records})
-    cells = {cat: {err: 0 for err in ERROR_TYPES} for cat in categories}
+    cells = {g: {err: 0 for err in ERROR_TYPES} for g in groups}
     for r in records:
         if r["error"]:
-            cells[r["category"]][r["error"]] += 1
-    category_totals = {cat: sum(cells[cat].values()) for cat in categories}
-    error_totals = {err: sum(cells[cat][err] for cat in categories)
+            cells[r[group_key]][r["error"]] += 1
+    group_totals = {g: sum(cells[g].values()) for g in groups}
+    error_totals = {err: sum(cells[g][err] for g in groups)
                     for err in ERROR_TYPES}
     dominant = {}
-    for cat in categories:
-        if category_totals[cat] == 0:
-            dominant[cat] = None
+    for g in groups:
+        if group_totals[g] == 0:
+            dominant[g] = None
         else:
-            dominant[cat] = max(ERROR_TYPES,
-                                key=lambda e: cells[cat][e])
+            dominant[g] = max(ERROR_TYPES,
+                              key=lambda e: cells[g][e])
     return {
         "cells": cells,
-        "category_totals": category_totals,
+        "group_totals": group_totals,
         "error_totals": error_totals,
-        "total_errors": sum(category_totals.values()),
+        "total_errors": sum(group_totals.values()),
         "dominant_error": dominant,
     }
+
+
+def _cross_tab_for_records(records):
+    """One system's error-type × category cross-tab."""
+    categories = sorted({r["category"] for r in records})
+    tab = _cross_tab_cells(records, categories, "category")
+    tab["category_totals"] = tab.pop("group_totals")
+    return tab
 
 
 def build_error_cross_tab(records_a, records_b):
@@ -465,6 +472,53 @@ def build_error_cross_tab(records_a, records_b):
         "systems": {
             "system_a": _cross_tab_for_records(records_a),
             "system_b": _cross_tab_for_records(records_b),
+        },
+    }
+
+
+# Difficulty order for the difficulty cross-tab: the ladder easy →
+# medium → hard, with any unexpected label sorting after those,
+# alphabetically.
+DIFFICULTY_ORDER = {"easy": 0, "medium": 1, "hard": 2}
+
+
+def _cross_tab_by_difficulty_for_records(records):
+    """One system's error-type × difficulty cross-tab."""
+    difficulties = sorted({r["difficulty"] for r in records},
+                          key=lambda d: (DIFFICULTY_ORDER.get(d, 99), d))
+    tab = _cross_tab_cells(records, difficulties, "difficulty")
+    tab["difficulty_totals"] = tab.pop("group_totals")
+    return tab
+
+
+def build_error_cross_tab_by_difficulty(records_a, records_b):
+    """Error-type × difficulty cross-tab for both systems.
+
+    The category cross-tab says *how* a system is weak on each kind of
+    question; this says whether that weakness is a hard-question problem
+    or spans the whole ladder. A failure mode that dominates easy
+    questions too is a basic capability gap, not a difficulty effect,
+    while one that appears only at hard points at the reasoning the
+    harder questions demand.
+    """
+    if len(records_a) != len(records_b):
+        raise ValueError(
+            "cannot build error cross-tab by difficulty: record counts "
+            f"differ ({len(records_a)} vs {len(records_b)})")
+    for ra, rb in zip(records_a, records_b):
+        if ra["id"] != rb["id"]:
+            raise ValueError(
+                "cannot build error cross-tab by difficulty: record ids "
+                f"misaligned ({ra['id']} vs {rb['id']})")
+    difficulties = sorted({r["difficulty"] for r in records_a}
+                          | {r["difficulty"] for r in records_b},
+                          key=lambda d: (DIFFICULTY_ORDER.get(d, 99), d))
+    return {
+        "difficulties": difficulties,
+        "error_types": list(ERROR_TYPES),
+        "systems": {
+            "system_a": _cross_tab_by_difficulty_for_records(records_a),
+            "system_b": _cross_tab_by_difficulty_for_records(records_b),
         },
     }
 
@@ -1193,6 +1247,9 @@ def _run_single_seed(runs, seed, gold, calibrate_judge=True):
             gold, per_system["system_a"]["records"],
             per_system["system_b"]["records"]),
         "error_cross_tab": build_error_cross_tab(
+            per_system["system_a"]["records"],
+            per_system["system_b"]["records"]),
+        "error_cross_tab_by_difficulty": build_error_cross_tab_by_difficulty(
             per_system["system_a"]["records"],
             per_system["system_b"]["records"]),
         "system_a_errors": errors_a,
@@ -1966,6 +2023,56 @@ def render_report(res, failures_csv=None):
                                  f"{'category' if len(cats) == 1 else 'categories'} "
                                  f"({', '.join(cats)})")
             L.append("Dominant error per category: " + "; ".join(parts) + ".")
+            L.append("")
+    cross_diff = res.get("error_cross_tab_by_difficulty")
+    if cross_diff:
+        L.append("")
+        L.append("## Error-type × difficulty cross-tab\n")
+        L.append("Which error types cluster at which difficulty: one row per "
+                 "difficulty, one column per error type, a cell counts that "
+                 "system's failures of that type at that difficulty. The bold "
+                 "count in a row is that difficulty's dominant error. A "
+                 "failure mode that dominates easy questions too is a basic "
+                 "capability gap, not a hard-question problem.\n")
+        for name in ("system_a", "system_b"):
+            tab = cross_diff["systems"][name]
+            if tab["total_errors"] == 0:
+                L.append(f"- {name}: **0 failures** — nothing to cross-tabulate.")
+                continue
+            L.append(f"### {name} ({tab['total_errors']} failures)\n")
+            L.append("| Difficulty | " + " | ".join(cross_diff["error_types"])
+                     + " | Total |")
+            L.append("|---|" + "---|" * (len(cross_diff["error_types"]) + 1))
+            for diff in cross_diff["difficulties"]:
+                cells = []
+                for err in cross_diff["error_types"]:
+                    n = tab["cells"][diff][err]
+                    cell = (f"**{n}**"
+                            if n and tab["dominant_error"][diff] == err
+                            else str(n))
+                    cells.append(cell)
+                L.append(f"| {diff} | " + " | ".join(cells)
+                         + f" | {tab['difficulty_totals'][diff]} |")
+            L.append("")
+            dom = defaultdict(list)
+            for diff in cross_diff["difficulties"]:
+                if tab["dominant_error"][diff]:
+                    dom[tab["dominant_error"][diff]].append(diff)
+            parts = []
+            for err in cross_diff["error_types"]:
+                if err in dom:
+                    diffs = dom[err]
+                    parts.append(f"{err} dominates {len(diffs)} "
+                                 f"{'difficulty' if len(diffs) == 1 else 'difficulties'} "
+                                 f"({', '.join(diffs)})")
+            L.append("Dominant error per difficulty: " + "; ".join(parts) + ".")
+            if (len(dom) == 1
+                    and all(tab["dominant_error"][d]
+                            for d in cross_diff["difficulties"])):
+                err = next(iter(dom))
+                L.append(f"{err} dominates every difficulty — the failure "
+                         f"mode is not a hard-question problem; it spans "
+                         f"the whole ladder, easy questions included.")
             L.append("")
     if failures_csv:
         L.append("")

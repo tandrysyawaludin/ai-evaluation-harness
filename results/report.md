@@ -1,6 +1,6 @@
 # Evaluation Report — Brokerage Text-to-SQL Agent
 
-Provenance: gold set `data/gold.jsonl` SHA-256 `e383917514ff10694b673f614d892910917f107176e181c710611bc8b9cc8ea1` · harness commit `8634dc9be0815669b3b5a8085f81d8ff237421d1` — ⚠ working tree had uncommitted changes
+Provenance: gold set `data/gold.jsonl` SHA-256 `e383917514ff10694b673f614d892910917f107176e181c710611bc8b9cc8ea1` · harness commit `917f691b353ec7c96553b101752da2ebdbf01996` — ⚠ working tree had uncommitted changes
 
 Gold set: **65 questions** · DB seed: 42 · Runs per system: 3
 
@@ -165,7 +165,7 @@ Reading: if a system shows only seed-dependent failures, its headline accuracy i
 
 | System | Mean | Mean 95% bootstrap CI | p95 |
 |---|---|---|---|
-| system_a | 0.02 ms | [0.01, 0.07] ms | 0.02 ms |
+| system_a | 0.03 ms | [0.01, 0.07] ms | 0.05 ms |
 | system_b | 0.01 ms | [0.01, 0.01] ms | 0.02 ms |
 
 The rule-based systems here answer in well under a millisecond, so these numbers are a floor, not a finding: they exist so that when an LLM-backed system is dropped into the same harness boundary, its latency cost shows up next to its accuracy gain instead of hiding behind it. A system that is 5 points more accurate but 100x slower is a different trade-off, and this table is where it becomes visible.
@@ -450,6 +450,23 @@ Which error types cluster in which categories: one row per category, one column 
 | top_symbol_by_volume | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 
 Dominant error per category: wrong_join dominates 2 categories (count_by_country, sum_value_by_country); wrong_aggregation dominates 1 category (avg_price_by_symbol); wrong_filter dominates 6 categories (avg_quantity_by_side, count_by_date_range, count_by_side, sum_quantity_by_side_symbol, sum_quantity_filled_by_symbol, sum_value_by_side).
+
+- system_b: **0 failures** — nothing to cross-tabulate.
+
+## Error-type × difficulty cross-tab
+
+Which error types cluster at which difficulty: one row per difficulty, one column per error type, a cell counts that system's failures of that type at that difficulty. The bold count in a row is that difficulty's dominant error. A failure mode that dominates easy questions too is a basic capability gap, not a hard-question problem.
+
+### system_a (36 failures)
+
+| Difficulty | no_sql_generated | execution_error | empty_result | wrong_join | wrong_aggregation | wrong_filter | wrong_result | Total |
+|---|---|---|---|---|---|---|---|---|
+| easy | 0 | 0 | 0 | 0 | 5 | **10** | 0 | 15 |
+| medium | 0 | 0 | 0 | 0 | 0 | **4** | 0 | 4 |
+| hard | 0 | 0 | 0 | 6 | 0 | **11** | 0 | 17 |
+
+Dominant error per difficulty: wrong_filter dominates 3 difficulties (easy, medium, hard).
+wrong_filter dominates every difficulty — the failure mode is not a hard-question problem; it spans the whole ladder, easy questions included.
 
 - system_b: **0 failures** — nothing to cross-tabulate.
 
