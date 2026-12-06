@@ -17,11 +17,11 @@
       ],
       "exact_match_rate": 0.4461538461538462,
       "latency": {
-        "mean_ms": 0.026219292277136656,
-        "p95_ms": 0.04840300016439869,
+        "mean_ms": 0.02433389229106699,
+        "p95_ms": 0.017495999600214418,
         "mean_bootstrap_95ci": [
-          0.00943896922343321,
-          0.06893255385176207
+          0.008683600026415661,
+          0.0671164615246548
         ]
       },
       "pass_consistency_mean": 0.4461538461538462,
@@ -46,7 +46,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.9843160000855278
+          "latency_ms": 0.9705080001367605
         },
         {
           "id": "q002",
@@ -57,7 +57,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.017295999896305148
+          "latency_ms": 0.017495999600214418
         },
         {
           "id": "q003",
@@ -68,7 +68,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.01331999965259456
+          "latency_ms": 0.014131000170891639
         },
         {
           "id": "q004",
@@ -79,7 +79,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.013070000022707973
+          "latency_ms": 0.013360000593820587
         },
         {
           "id": "q005",
@@ -90,7 +90,7 @@
           "execution_correct": false,
           "exact_match": false,
           "error": "wrong_filter",
-          "latency_ms": 0.04840300016439869
+          "latency_ms": 0.014410999938263558
         },
         {
           "id": "q006",
@@ -101,7 +101,7 @@
           "execution_correct": false,
           "exact_match": false,
           "error": "wrong_filter",
-          "latency_ms": 0.015712999811512418
+          "latency_ms": 0.01600399991730228
         },
         {
           "id": "q007",
@@ -112,7 +112,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.013379999927565223
+          "latency_ms": 0.013570999726653099
         },
         {
           "id": "q008",
@@ -123,7 +123,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.010736000149336178
+          "latency_ms": 0.010985999324475415
         },
         {
           "id": "q009",
@@ -134,7 +134,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.05652499976349645
+          "latency_ms": 0.01003499983198708
         },
         {
           "id": "q010",
@@ -145,7 +145,7 @@
           "execution_correct": false,
           "exact_match": false,
           "error": "wrong_join",
-          "latency_ms": 0.006799999937356915
+          "latency_ms": 0.006600000233447645
         },
         {
           "id": "q011",
@@ -156,7 +156,7 @@
           "execution_correct": false,
           "exact_match": false,
           "error": "wrong_join",
-          "latency_ms": 0.006278999990172451
+          "latency_ms": 0.007111000741133466
         },
         {
           "id": "q012",
@@ -167,7 +167,7 @@
           "execution_correct": false,
           "exact_match": false,
           "error": "wrong_join",
-          "latency_ms": 0.006348999704641756
+          "latency_ms": 0.005748000148741994
         },
         {
           "id": "q013",
@@ -178,7 +178,7 @@
           "execution_correct": false,
           "exact_match": false,
           "error": "wrong_join",
-          "latency_ms": 0.006058999588276492
+          "latency_ms": 0.005448000592878088
         },
         {
           "id": "q014",
@@ -189,7 +189,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.013229999694885919
+          "latency_ms": 0.013339999895833898
         },
         {
           "id": "q015",
@@ -200,7 +200,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.010294999810867012
+          "latency_ms": 0.010474999726284295
         },
         {
           "id": "q016",
@@ -211,7 +211,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.010736000149336178
+          "latency_ms": 0.009324000529886689
         },
         {
           "id": "q017",
@@ -222,7 +222,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.02092199974867981
+          "latency_ms": 0.008944000001065433
         },
         {
           "id": "q018",
@@ -233,7 +233,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.012118000086047687
+          "latency_ms": 0.009112999578064773
         },
         {
           "id": "q019",
@@ -244,7 +244,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.010665999980119523
+          "latency_ms": 0.010716000360844191
         },
         {
           "id": "q020",
@@ -255,7 +255,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.009314000180893345
+          "latency_ms": 0.009934999980032444
         },
         {
           "id": "q021",
@@ -266,7 +266,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.05989999999655993
+          "latency_ms": 0.008723000064492226
         },
         {
           "id": "q022",
@@ -277,7 +277,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.008543000149074942
+          "latency_ms": 0.008693000381754246
         },
         {
           "id": "q023",
@@ -288,7 +288,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.00786200007496518
+          "latency_ms": 0.008953999895311426
         },
         {
           "id": "q024",
@@ -299,7 +299,7 @@
           "execution_correct": false,
           "exact_match": false,
           "error": "wrong_aggregation",
-          "latency_ms": 0.009384999884787248
+          "latency_ms": 0.01020499985315837
         },
         {
           "id": "q025",
@@ -310,7 +310,7 @@
           "execution_correct": false,
           "exact_match": false,
           "error": "wrong_aggregation",
-          "latency_ms": 0.010055000075226417
+          "latency_ms": 0.010735999239841476
         },
         {
           "id": "q026",
@@ -321,7 +321,7 @@
           "execution_correct": false,
           "exact_match": false,
           "error": "wrong_aggregation",
-          "latency_ms": 0.008572999831812922
+          "latency_ms": 0.00924400046642404
         },
         {
           "id": "q027",
@@ -332,7 +332,7 @@
           "execution_correct": false,
           "exact_match": false,
           "error": "wrong_aggregation",
-          "latency_ms": 0.009454000064579304
+          "latency_ms": 0.008603000424045604
         },
         {
           "id": "q028",
@@ -343,7 +343,7 @@
           "execution_correct": false,
           "exact_match": false,
           "error": "wrong_aggregation",
-          "latency_ms": 0.008421999609709019
+          "latency_ms": 0.008582999726058915
         },
         {
           "id": "q029",
@@ -354,7 +354,7 @@
           "execution_correct": false,
           "exact_match": false,
           "error": "wrong_filter",
-          "latency_ms": 0.00986399982139119
+          "latency_ms": 0.02423599926260067
         },
         {
           "id": "q030",
@@ -365,7 +365,7 @@
           "execution_correct": false,
           "exact_match": false,
           "error": "wrong_filter",
-          "latency_ms": 0.009674000011727912
+          "latency_ms": 0.009683999451226555
         },
         {
           "id": "q031",
@@ -376,7 +376,7 @@
           "execution_correct": false,
           "exact_match": false,
           "error": "wrong_filter",
-          "latency_ms": 0.008772999990469543
+          "latency_ms": 0.008854000043356791
         },
         {
           "id": "q032",
@@ -387,7 +387,7 @@
           "execution_correct": false,
           "exact_match": false,
           "error": "wrong_filter",
-          "latency_ms": 0.01003499983198708
+          "latency_ms": 0.009974999557016417
         },
         {
           "id": "q033",
@@ -398,7 +398,7 @@
           "execution_correct": false,
           "exact_match": false,
           "error": "wrong_filter",
-          "latency_ms": 0.008662999789521564
+          "latency_ms": 0.009504999979981221
         },
         {
           "id": "q034",
@@ -409,7 +409,7 @@
           "execution_correct": false,
           "exact_match": false,
           "error": "wrong_filter",
-          "latency_ms": 0.01260899989574682
+          "latency_ms": 0.008643000001029577
         },
         {
           "id": "q035",
@@ -420,7 +420,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.00251300025411183
+          "latency_ms": 0.0010220001058769412
         },
         {
           "id": "q036",
@@ -431,7 +431,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.0015929999790387228
+          "latency_ms": 0.0011520005500642583
         },
         {
           "id": "q037",
@@ -442,7 +442,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.0010920002750935964
+          "latency_ms": 0.0010610001481836662
         },
         {
           "id": "q038",
@@ -453,7 +453,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.01102699980037869
+          "latency_ms": 0.008692999472259544
         },
         {
           "id": "q039",
@@ -464,7 +464,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.008102000265353126
+          "latency_ms": 0.03592400025809184
         },
         {
           "id": "q040",
@@ -475,7 +475,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.005839000095875235
+          "latency_ms": 0.005617999704554677
         },
         {
           "id": "q041",
@@ -486,7 +486,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.005108000095788157
+          "latency_ms": 0.00539800021215342
         },
         {
           "id": "q042",
@@ -497,7 +497,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.005858999884367222
+          "latency_ms": 0.005928999598836526
         },
         {
           "id": "q043",
@@ -508,7 +508,7 @@
           "execution_correct": false,
           "exact_match": false,
           "error": "wrong_filter",
-          "latency_ms": 0.014280999948823592
+          "latency_ms": 0.01342999985354254
         },
         {
           "id": "q044",
@@ -519,7 +519,7 @@
           "execution_correct": false,
           "exact_match": false,
           "error": "wrong_filter",
-          "latency_ms": 0.013730999853578396
+          "latency_ms": 0.012077999599569011
         },
         {
           "id": "q045",
@@ -530,7 +530,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.006999999641266186
+          "latency_ms": 0.006550000762217678
         },
         {
           "id": "q046",
@@ -541,7 +541,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.0059090002650918905
+          "latency_ms": 0.005799000064143911
         },
         {
           "id": "q047",
@@ -552,7 +552,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.006719999873894267
+          "latency_ms": 0.0069509997047134675
         },
         {
           "id": "q048",
@@ -563,7 +563,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.007040000127744861
+          "latency_ms": 0.0074509998739813454
         },
         {
           "id": "q049",
@@ -574,7 +574,7 @@
           "execution_correct": false,
           "exact_match": false,
           "error": "wrong_filter",
-          "latency_ms": 0.00989499994830112
+          "latency_ms": 0.010476000170456246
         },
         {
           "id": "q050",
@@ -585,7 +585,7 @@
           "execution_correct": false,
           "exact_match": false,
           "error": "wrong_filter",
-          "latency_ms": 0.009304000286647351
+          "latency_ms": 0.009383999895362649
         },
         {
           "id": "q051",
@@ -596,7 +596,7 @@
           "execution_correct": false,
           "exact_match": false,
           "error": "wrong_join",
-          "latency_ms": 0.006420000318030361
+          "latency_ms": 0.006969999958528206
         },
         {
           "id": "q052",
@@ -607,7 +607,7 @@
           "execution_correct": false,
           "exact_match": false,
           "error": "wrong_join",
-          "latency_ms": 0.0067099999796482734
+          "latency_ms": 0.006469999789260328
         },
         {
           "id": "q053",
@@ -618,7 +618,7 @@
           "execution_correct": false,
           "exact_match": false,
           "error": "wrong_filter",
-          "latency_ms": 0.013099000170768704
+          "latency_ms": 0.012217999938002322
         },
         {
           "id": "q054",
@@ -629,7 +629,7 @@
           "execution_correct": false,
           "exact_match": false,
           "error": "wrong_filter",
-          "latency_ms": 0.010986000233970117
+          "latency_ms": 0.010865999684028793
         },
         {
           "id": "q055",
@@ -640,7 +640,7 @@
           "execution_correct": false,
           "exact_match": false,
           "error": "wrong_filter",
-          "latency_ms": 0.00989499994830112
+          "latency_ms": 0.00995499976852443
         },
         {
           "id": "q056",
@@ -651,7 +651,7 @@
           "execution_correct": false,
           "exact_match": false,
           "error": "wrong_filter",
-          "latency_ms": 0.00766099992688396
+          "latency_ms": 0.00839200038171839
         },
         {
           "id": "q057",
@@ -662,7 +662,7 @@
           "execution_correct": false,
           "exact_match": false,
           "error": "wrong_filter",
-          "latency_ms": 0.00749099990571267
+          "latency_ms": 0.00715100031811744
         },
         {
           "id": "q058",
@@ -673,7 +673,7 @@
           "execution_correct": false,
           "exact_match": false,
           "error": "wrong_filter",
-          "latency_ms": 0.006399000085366424
+          "latency_ms": 0.00672999976814026
         },
         {
           "id": "q059",
@@ -684,7 +684,7 @@
           "execution_correct": false,
           "exact_match": false,
           "error": "wrong_filter",
-          "latency_ms": 0.0064089999796124175
+          "latency_ms": 0.006599999323952943
         },
         {
           "id": "q060",
@@ -695,7 +695,7 @@
           "execution_correct": false,
           "exact_match": false,
           "error": "wrong_filter",
-          "latency_ms": 0.009383999895362649
+          "latency_ms": 0.00955500036070589
         },
         {
           "id": "q061",
@@ -706,7 +706,7 @@
           "execution_correct": false,
           "exact_match": false,
           "error": "wrong_filter",
-          "latency_ms": 0.008091999916359782
+          "latency_ms": 0.0078309994933079
         },
         {
           "id": "q062",
@@ -717,7 +717,7 @@
           "execution_correct": false,
           "exact_match": false,
           "error": "wrong_filter",
-          "latency_ms": 0.007782000011502532
+          "latency_ms": 0.008021999747143127
         },
         {
           "id": "q063",
@@ -728,7 +728,7 @@
           "execution_correct": false,
           "exact_match": false,
           "error": "wrong_filter",
-          "latency_ms": 0.007501999789383262
+          "latency_ms": 0.0077620006777578965
         },
         {
           "id": "q064",
@@ -739,7 +739,7 @@
           "execution_correct": false,
           "exact_match": false,
           "error": "wrong_filter",
-          "latency_ms": 0.006299999768089037
+          "latency_ms": 0.006498999937321059
         },
         {
           "id": "q065",
@@ -750,7 +750,7 @@
           "execution_correct": false,
           "exact_match": false,
           "error": "wrong_filter",
-          "latency_ms": 0.007772000117256539
+          "latency_ms": 0.007872000423958525
         }
       ]
     },
@@ -768,11 +768,11 @@
       ],
       "exact_match_rate": 0.9230769230769231,
       "latency": {
-        "mean_ms": 0.009434630772795152,
-        "p95_ms": 0.015093000001797918,
+        "mean_ms": 0.012761923076490907,
+        "p95_ms": 0.030354999580595177,
         "mean_bootstrap_95ci": [
-          0.00809789230865695,
-          0.01113658463509637
+          0.00926178457190802,
+          0.017327938481825046
         ]
       },
       "pass_consistency_mean": 1.0,
@@ -793,7 +793,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.04083200019522337
+          "latency_ms": 0.040040000385488383
         },
         {
           "id": "q002",
@@ -804,7 +804,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.014590999853680842
+          "latency_ms": 0.01467200036131544
         },
         {
           "id": "q003",
@@ -815,7 +815,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.01229800000146497
+          "latency_ms": 0.0123290001283749
         },
         {
           "id": "q004",
@@ -826,7 +826,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.012398999842844205
+          "latency_ms": 0.01215799966303166
         },
         {
           "id": "q005",
@@ -837,7 +837,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.03963999961342779
+          "latency_ms": 0.014651999663328752
         },
         {
           "id": "q006",
@@ -848,7 +848,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.01164800005426514
+          "latency_ms": 0.011548000657057855
         },
         {
           "id": "q007",
@@ -859,7 +859,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.010495999958948232
+          "latency_ms": 0.010966999980155379
         },
         {
           "id": "q008",
@@ -870,7 +870,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.009393999789608642
+          "latency_ms": 0.009584000508766621
         },
         {
           "id": "q009",
@@ -881,7 +881,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.008492999768350273
+          "latency_ms": 0.00893299966264749
         },
         {
           "id": "q010",
@@ -892,7 +892,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.007291000201803399
+          "latency_ms": 0.007390999599010684
         },
         {
           "id": "q011",
@@ -903,7 +903,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.006660000053670956
+          "latency_ms": 0.006909999683557544
         },
         {
           "id": "q012",
@@ -914,7 +914,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.005829000201629242
+          "latency_ms": 0.008553000043320935
         },
         {
           "id": "q013",
@@ -925,7 +925,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.015093000001797918
+          "latency_ms": 0.005298000360198785
         },
         {
           "id": "q014",
@@ -936,7 +936,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.011697999980242457
+          "latency_ms": 0.011918000382138416
         },
         {
           "id": "q015",
@@ -947,7 +947,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.009464000413572649
+          "latency_ms": 0.009053999747266062
         },
         {
           "id": "q016",
@@ -958,7 +958,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.008382000032725045
+          "latency_ms": 0.00845199974719435
         },
         {
           "id": "q017",
@@ -969,7 +969,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.008531999810656998
+          "latency_ms": 0.008513000466336962
         },
         {
           "id": "q018",
@@ -980,7 +980,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.00834299999041832
+          "latency_ms": 0.008343000445165671
         },
         {
           "id": "q019",
@@ -991,7 +991,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.01009499965221039
+          "latency_ms": 0.010044999726233073
         },
         {
           "id": "q020",
@@ -1002,7 +1002,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.008393000371142989
+          "latency_ms": 0.00845199974719435
         },
         {
           "id": "q021",
@@ -1013,7 +1013,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.008091999916359782
+          "latency_ms": 0.008121999599097762
         },
         {
           "id": "q022",
@@ -1024,7 +1024,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.008122000053845113
+          "latency_ms": 0.008191999768314417
         },
         {
           "id": "q023",
@@ -1035,7 +1035,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.008241999694291735
+          "latency_ms": 0.008332999641424976
         },
         {
           "id": "q024",
@@ -1046,7 +1046,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.009144000159722054
+          "latency_ms": 0.0894840004548314
         },
         {
           "id": "q025",
@@ -1057,7 +1057,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.008213000000978354
+          "latency_ms": 0.008373000127903651
         },
         {
           "id": "q026",
@@ -1068,7 +1068,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.008431999958702363
+          "latency_ms": 0.008533000254828949
         },
         {
           "id": "q027",
@@ -1079,7 +1079,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.008362000244233059
+          "latency_ms": 0.008232999789470341
         },
         {
           "id": "q028",
@@ -1090,7 +1090,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.008193000212486368
+          "latency_ms": 0.00794200059317518
         },
         {
           "id": "q029",
@@ -1101,7 +1101,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.009804000001167879
+          "latency_ms": 0.009563999810779933
         },
         {
           "id": "q030",
@@ -1112,7 +1112,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.008572999831812922
+          "latency_ms": 0.008242999683716334
         },
         {
           "id": "q031",
@@ -1123,7 +1123,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.008212000011553755
+          "latency_ms": 0.00786199962021783
         },
         {
           "id": "q032",
@@ -1134,7 +1134,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.00904300031834282
+          "latency_ms": 0.11292999988654628
         },
         {
           "id": "q033",
@@ -1145,7 +1145,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.008191999768314417
+          "latency_ms": 0.022793999960413203
         },
         {
           "id": "q034",
@@ -1156,7 +1156,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.008193000212486368
+          "latency_ms": 0.01254900053027086
         },
         {
           "id": "q035",
@@ -1167,7 +1167,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.0011709998943842947
+          "latency_ms": 0.0012210002751089633
         },
         {
           "id": "q036",
@@ -1178,7 +1178,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.0011120000635855831
+          "latency_ms": 0.00305499997921288
         },
         {
           "id": "q037",
@@ -1189,7 +1189,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.0012119999155402184
+          "latency_ms": 0.0015420000636368059
         },
         {
           "id": "q038",
@@ -1200,7 +1200,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.0076020000960852485
+          "latency_ms": 0.012929000149597414
         },
         {
           "id": "q039",
@@ -1211,7 +1211,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.005609000254480634
+          "latency_ms": 0.007630999789398629
         },
         {
           "id": "q040",
@@ -1222,7 +1222,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.00494699997943826
+          "latency_ms": 0.005388999852584675
         },
         {
           "id": "q041",
@@ -1233,7 +1233,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.004716999683296308
+          "latency_ms": 0.005158000021765474
         },
         {
           "id": "q042",
@@ -1244,7 +1244,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.005357999725674745
+          "latency_ms": 0.005167999916011468
         },
         {
           "id": "q043",
@@ -1255,7 +1255,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.02470699973855517
+          "latency_ms": 0.014010999620950315
         },
         {
           "id": "q044",
@@ -1266,7 +1266,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.010917000054178061
+          "latency_ms": 0.011686999641824514
         },
         {
           "id": "q045",
@@ -1277,7 +1277,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.005507999958354048
+          "latency_ms": 0.006299000233411789
         },
         {
           "id": "q046",
@@ -1288,7 +1288,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.005297999905451434
+          "latency_ms": 0.005607999810308684
         },
         {
           "id": "q047",
@@ -1299,7 +1299,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.006088999725761823
+          "latency_ms": 0.012249000064912252
         },
         {
           "id": "q048",
@@ -1310,7 +1310,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.006539999958476983
+          "latency_ms": 0.00842200006445637
         },
         {
           "id": "q049",
@@ -1321,7 +1321,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.009084000339498743
+          "latency_ms": 0.012698999853455462
         },
         {
           "id": "q050",
@@ -1332,7 +1332,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.008943000011640834
+          "latency_ms": 0.01063599938788684
         },
         {
           "id": "q051",
@@ -1343,7 +1343,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.0066500001594249625
+          "latency_ms": 0.00780200025474187
         },
         {
           "id": "q052",
@@ -1354,7 +1354,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.005988999873807188
+          "latency_ms": 0.030354999580595177
         },
         {
           "id": "q053",
@@ -1365,7 +1365,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.011417000223445939
+          "latency_ms": 0.012319000234128907
         },
         {
           "id": "q054",
@@ -1376,7 +1376,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.009683999905973906
+          "latency_ms": 0.009733999831951223
         },
         {
           "id": "q055",
@@ -1387,7 +1387,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.008984000032796757
+          "latency_ms": 0.009323999620391987
         },
         {
           "id": "q056",
@@ -1398,7 +1398,7 @@
           "execution_correct": true,
           "exact_match": false,
           "error": null,
-          "latency_ms": 0.009825000233831815
+          "latency_ms": 0.0108559997897828
         },
         {
           "id": "q057",
@@ -1409,7 +1409,7 @@
           "execution_correct": true,
           "exact_match": false,
           "error": null,
-          "latency_ms": 0.008322000212501734
+          "latency_ms": 0.009003999366541393
         },
         {
           "id": "q058",
@@ -1420,7 +1420,7 @@
           "execution_correct": true,
           "exact_match": false,
           "error": null,
-          "latency_ms": 0.007341000127780717
+          "latency_ms": 0.007732000085525215
         },
         {
           "id": "q059",
@@ -1431,7 +1431,7 @@
           "execution_correct": true,
           "exact_match": false,
           "error": null,
-          "latency_ms": 0.0071409999691240955
+          "latency_ms": 0.006770000254618935
         },
         {
           "id": "q060",
@@ -1442,7 +1442,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.010285999906045618
+          "latency_ms": 0.010615999599394854
         },
         {
           "id": "q061",
@@ -1453,7 +1453,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.008203000106732361
+          "latency_ms": 0.008493000677844975
         },
         {
           "id": "q062",
@@ -1464,7 +1464,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.0090730000010808
+          "latency_ms": 0.010044999726233073
         },
         {
           "id": "q063",
@@ -1475,7 +1475,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.008362999778910307
+          "latency_ms": 0.008292000529763754
         },
         {
           "id": "q064",
@@ -1486,7 +1486,7 @@
           "execution_correct": true,
           "exact_match": false,
           "error": null,
-          "latency_ms": 0.007170000117184827
+          "latency_ms": 0.00729100065655075
         },
         {
           "id": "q065",
@@ -1497,7 +1497,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.007601000106660649
+          "latency_ms": 0.0082220003605471
         }
       ]
     }
@@ -5360,7 +5360,7 @@
       "execution_correct": false,
       "exact_match": false,
       "error": "wrong_filter",
-      "latency_ms": 0.04840300016439869
+      "latency_ms": 0.014410999938263558
     },
     {
       "id": "q006",
@@ -5371,7 +5371,7 @@
       "execution_correct": false,
       "exact_match": false,
       "error": "wrong_filter",
-      "latency_ms": 0.015712999811512418
+      "latency_ms": 0.01600399991730228
     },
     {
       "id": "q010",
@@ -5382,7 +5382,7 @@
       "execution_correct": false,
       "exact_match": false,
       "error": "wrong_join",
-      "latency_ms": 0.006799999937356915
+      "latency_ms": 0.006600000233447645
     },
     {
       "id": "q011",
@@ -5393,7 +5393,7 @@
       "execution_correct": false,
       "exact_match": false,
       "error": "wrong_join",
-      "latency_ms": 0.006278999990172451
+      "latency_ms": 0.007111000741133466
     },
     {
       "id": "q012",
@@ -5404,7 +5404,7 @@
       "execution_correct": false,
       "exact_match": false,
       "error": "wrong_join",
-      "latency_ms": 0.006348999704641756
+      "latency_ms": 0.005748000148741994
     },
     {
       "id": "q013",
@@ -5415,7 +5415,7 @@
       "execution_correct": false,
       "exact_match": false,
       "error": "wrong_join",
-      "latency_ms": 0.006058999588276492
+      "latency_ms": 0.005448000592878088
     },
     {
       "id": "q024",
@@ -5426,7 +5426,7 @@
       "execution_correct": false,
       "exact_match": false,
       "error": "wrong_aggregation",
-      "latency_ms": 0.009384999884787248
+      "latency_ms": 0.01020499985315837
     },
     {
       "id": "q025",
@@ -5437,7 +5437,7 @@
       "execution_correct": false,
       "exact_match": false,
       "error": "wrong_aggregation",
-      "latency_ms": 0.010055000075226417
+      "latency_ms": 0.010735999239841476
     },
     {
       "id": "q026",
@@ -5448,7 +5448,7 @@
       "execution_correct": false,
       "exact_match": false,
       "error": "wrong_aggregation",
-      "latency_ms": 0.008572999831812922
+      "latency_ms": 0.00924400046642404
     },
     {
       "id": "q027",
@@ -5459,7 +5459,7 @@
       "execution_correct": false,
       "exact_match": false,
       "error": "wrong_aggregation",
-      "latency_ms": 0.009454000064579304
+      "latency_ms": 0.008603000424045604
     },
     {
       "id": "q028",
@@ -5470,7 +5470,7 @@
       "execution_correct": false,
       "exact_match": false,
       "error": "wrong_aggregation",
-      "latency_ms": 0.008421999609709019
+      "latency_ms": 0.008582999726058915
     },
     {
       "id": "q029",
@@ -5481,7 +5481,7 @@
       "execution_correct": false,
       "exact_match": false,
       "error": "wrong_filter",
-      "latency_ms": 0.00986399982139119
+      "latency_ms": 0.02423599926260067
     },
     {
       "id": "q030",
@@ -5492,7 +5492,7 @@
       "execution_correct": false,
       "exact_match": false,
       "error": "wrong_filter",
-      "latency_ms": 0.009674000011727912
+      "latency_ms": 0.009683999451226555
     },
     {
       "id": "q031",
@@ -5503,7 +5503,7 @@
       "execution_correct": false,
       "exact_match": false,
       "error": "wrong_filter",
-      "latency_ms": 0.008772999990469543
+      "latency_ms": 0.008854000043356791
     },
     {
       "id": "q032",
@@ -5514,7 +5514,7 @@
       "execution_correct": false,
       "exact_match": false,
       "error": "wrong_filter",
-      "latency_ms": 0.01003499983198708
+      "latency_ms": 0.009974999557016417
     },
     {
       "id": "q033",
@@ -5525,7 +5525,7 @@
       "execution_correct": false,
       "exact_match": false,
       "error": "wrong_filter",
-      "latency_ms": 0.008662999789521564
+      "latency_ms": 0.009504999979981221
     },
     {
       "id": "q034",
@@ -5536,7 +5536,7 @@
       "execution_correct": false,
       "exact_match": false,
       "error": "wrong_filter",
-      "latency_ms": 0.01260899989574682
+      "latency_ms": 0.008643000001029577
     },
     {
       "id": "q043",
@@ -5547,7 +5547,7 @@
       "execution_correct": false,
       "exact_match": false,
       "error": "wrong_filter",
-      "latency_ms": 0.014280999948823592
+      "latency_ms": 0.01342999985354254
     },
     {
       "id": "q044",
@@ -5558,7 +5558,7 @@
       "execution_correct": false,
       "exact_match": false,
       "error": "wrong_filter",
-      "latency_ms": 0.013730999853578396
+      "latency_ms": 0.012077999599569011
     },
     {
       "id": "q049",
@@ -5569,7 +5569,7 @@
       "execution_correct": false,
       "exact_match": false,
       "error": "wrong_filter",
-      "latency_ms": 0.00989499994830112
+      "latency_ms": 0.010476000170456246
     },
     {
       "id": "q050",
@@ -5580,7 +5580,7 @@
       "execution_correct": false,
       "exact_match": false,
       "error": "wrong_filter",
-      "latency_ms": 0.009304000286647351
+      "latency_ms": 0.009383999895362649
     },
     {
       "id": "q051",
@@ -5591,7 +5591,7 @@
       "execution_correct": false,
       "exact_match": false,
       "error": "wrong_join",
-      "latency_ms": 0.006420000318030361
+      "latency_ms": 0.006969999958528206
     },
     {
       "id": "q052",
@@ -5602,7 +5602,7 @@
       "execution_correct": false,
       "exact_match": false,
       "error": "wrong_join",
-      "latency_ms": 0.0067099999796482734
+      "latency_ms": 0.006469999789260328
     },
     {
       "id": "q053",
@@ -5613,7 +5613,7 @@
       "execution_correct": false,
       "exact_match": false,
       "error": "wrong_filter",
-      "latency_ms": 0.013099000170768704
+      "latency_ms": 0.012217999938002322
     },
     {
       "id": "q054",
@@ -5624,7 +5624,7 @@
       "execution_correct": false,
       "exact_match": false,
       "error": "wrong_filter",
-      "latency_ms": 0.010986000233970117
+      "latency_ms": 0.010865999684028793
     },
     {
       "id": "q055",
@@ -5635,7 +5635,7 @@
       "execution_correct": false,
       "exact_match": false,
       "error": "wrong_filter",
-      "latency_ms": 0.00989499994830112
+      "latency_ms": 0.00995499976852443
     },
     {
       "id": "q056",
@@ -5646,7 +5646,7 @@
       "execution_correct": false,
       "exact_match": false,
       "error": "wrong_filter",
-      "latency_ms": 0.00766099992688396
+      "latency_ms": 0.00839200038171839
     },
     {
       "id": "q057",
@@ -5657,7 +5657,7 @@
       "execution_correct": false,
       "exact_match": false,
       "error": "wrong_filter",
-      "latency_ms": 0.00749099990571267
+      "latency_ms": 0.00715100031811744
     },
     {
       "id": "q058",
@@ -5668,7 +5668,7 @@
       "execution_correct": false,
       "exact_match": false,
       "error": "wrong_filter",
-      "latency_ms": 0.006399000085366424
+      "latency_ms": 0.00672999976814026
     },
     {
       "id": "q059",
@@ -5679,7 +5679,7 @@
       "execution_correct": false,
       "exact_match": false,
       "error": "wrong_filter",
-      "latency_ms": 0.0064089999796124175
+      "latency_ms": 0.006599999323952943
     },
     {
       "id": "q060",
@@ -5690,7 +5690,7 @@
       "execution_correct": false,
       "exact_match": false,
       "error": "wrong_filter",
-      "latency_ms": 0.009383999895362649
+      "latency_ms": 0.00955500036070589
     },
     {
       "id": "q061",
@@ -5701,7 +5701,7 @@
       "execution_correct": false,
       "exact_match": false,
       "error": "wrong_filter",
-      "latency_ms": 0.008091999916359782
+      "latency_ms": 0.0078309994933079
     },
     {
       "id": "q062",
@@ -5712,7 +5712,7 @@
       "execution_correct": false,
       "exact_match": false,
       "error": "wrong_filter",
-      "latency_ms": 0.007782000011502532
+      "latency_ms": 0.008021999747143127
     },
     {
       "id": "q063",
@@ -5723,7 +5723,7 @@
       "execution_correct": false,
       "exact_match": false,
       "error": "wrong_filter",
-      "latency_ms": 0.007501999789383262
+      "latency_ms": 0.0077620006777578965
     },
     {
       "id": "q064",
@@ -5734,7 +5734,7 @@
       "execution_correct": false,
       "exact_match": false,
       "error": "wrong_filter",
-      "latency_ms": 0.006299999768089037
+      "latency_ms": 0.006498999937321059
     },
     {
       "id": "q065",
@@ -5745,7 +5745,7 @@
       "execution_correct": false,
       "exact_match": false,
       "error": "wrong_filter",
-      "latency_ms": 0.007772000117256539
+      "latency_ms": 0.007872000423958525
     }
   ],
   "judge_calibration": {
@@ -6103,7 +6103,7 @@
   "provenance": {
     "gold_path": "data/gold.jsonl",
     "gold_sha256": "e383917514ff10694b673f614d892910917f107176e181c710611bc8b9cc8ea1",
-    "harness_commit": "917f691b353ec7c96553b101752da2ebdbf01996",
+    "harness_commit": "8e3023c4d5d775337d9320c315698bc6dbc12084",
     "harness_dirty": true
   },
   "db_seeds": [

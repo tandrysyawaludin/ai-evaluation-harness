@@ -10,8 +10,53 @@ from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 
+from evalharness.metrics import canonicalise_sql
 from evalharness import run_eval
 from evalharness.run_eval import build_gold_duplicates, render_report, run
+
+
+class TestCanonicaliseSql(unittest.TestCase):
+    def test_alias_definition_and_qualifiers_stripped(self):
+        self.assertEqual(
+            canonicalise_sql(
+                "SELECT SUM(o.quantity * o.price) FROM orders o "
+                "JOIN accounts a ON o.account_id = a.account_id "
+                "JOIN clients cl ON a.client_id = cl.client_id "
+                "WHERE cl.country = 'Japan'"),
+            "select sum(quantity * price) from orders join accounts "
+            "on account_id = account_id join clients on client_id = "
+            "client_id where country = 'japan'")
+
+    def test_as_alias_stripped(self):
+        self.assertEqual(
+            canonicalise_sql("SELECT COUNT(*) FROM orders AS o "
+                             "JOIN accounts AS a ON o.account_id = "
+                             "a.account_id"),
+            "select count(*) from orders join accounts on "
+            "account_id = account_id")
+
+    def test_quoted_identifiers_unquoted(self):
+        self.assertEqual(
+            canonicalise_sql('SELECT SUM(`quantity`) FROM "orders" '
+                             "WHERE [symbol] = 'AAPL'"),
+            "select sum(quantity) from orders where symbol = 'aapl'")
+
+    def test_clause_keyword_is_not_an_alias(self):
+        # `WHERE` after a table name starts the clause; it must not
+        # be swallowed as an alias definition.
+        self.assertEqual(
+            canonicalise_sql("SELECT COUNT(*) FROM orders WHERE "
+                             "side = 'BUY'"),
+            "select count(*) from orders where side = 'buy'")
+
+    def test_decimal_literal_survives(self):
+        self.assertEqual(
+            canonicalise_sql("SELECT * FROM orders WHERE price > 1.5"),
+            "select * from orders where price > 1.5")
+
+    def test_empty_sql(self):
+        self.assertEqual(canonicalise_sql(""), "")
+        self.assertEqual(canonicalise_sql(None), "")
 
 
 def _gold(qid, question, sql, category="count_total", difficulty="easy"):
@@ -106,6 +151,75 @@ class TestBuildGoldDuplicates(unittest.TestCase):
                          {"groups": [], "total_groups": 0,
                           "duplicate_ids": []})
 
+    def test_alias_only_difference_is_canonical_duplicate(self):
+        # Same query, one written with table aliases and qualified
+        # columns, the other without — they match only after
+        # canonicalisation, and only as a canonical group.
+        gold = [_gold("q1", "What is the total value from Japan?",
+                      "SELECT SUM(o.quantity * o.price) FROM orders o "
+                      "JOIN accounts a ON o.account_id = a.account_id "
+                      "JOIN clients cl ON a.client_id = cl.client_id "
+                      "WHERE cl.country = 'Japan'"),
+                _gold("q2", "Total traded value for Japanese clients?",
+                      "SELECT SUM(quantity * price) FROM orders "
+                      "JOIN accounts ON account_id = account_id "
+                      "JOIN clients ON client_id = client_id "
+                      "WHERE country = 'Japan'")]
+        d = build_gold_duplicates(gold)
+        self.assertEqual(d["total_groups"], 1)
+        self.assertEqual(d["groups"][0]["kind"], "gold_sql_canonical")
+        self.assertEqual(d["groups"][0]["ids"], ["q1", "q2"])
+        self.assertEqual(
+            d["groups"][0]["shared"],
+            "select sum(quantity * price) from orders join accounts "
+            "on account_id = account_id join clients on client_id = "
+            "client_id where country = 'japan'")
+        self.assertEqual(d["duplicate_ids"], ["q1", "q2"])
+
+    def test_quoted_identifiers_are_canonical_duplicate(self):
+        gold = [_gold("q1", "How many orders?",
+                      "SELECT COUNT(*) FROM orders"),
+                _gold("q2", "Count the orders please",
+                      'SELECT COUNT(*) FROM "orders"')]
+        d = build_gold_duplicates(gold)
+        self.assertEqual(d["total_groups"], 1)
+        self.assertEqual(d["groups"][0]["kind"], "gold_sql_canonical")
+        self.assertEqual(d["groups"][0]["ids"], ["q1", "q2"])
+
+    def test_canonical_group_dropped_when_it_matches_sql_group(self):
+        # Same pair shares the raw normalised SQL too: the canonical
+        # group adds nothing, so it is reported once, as gold_sql.
+        gold = [_gold("q1", "How many orders?",
+                      "SELECT COUNT(*) FROM orders"),
+                _gold("q2", "Count all orders",
+                      "SELECT COUNT(*) FROM orders")]
+        d = build_gold_duplicates(gold)
+        self.assertEqual(d["total_groups"], 1)
+        self.assertEqual(d["groups"][0]["kind"], "gold_sql")
+
+    def test_canonical_group_kept_when_it_extends_sql_group(self):
+        # q1/q2 share raw SQL; q3 shares it only in canonical form
+        # (aliased). The canonical group adds q3, so it stays.
+        gold = [_gold("q1", "How many orders?",
+                      "SELECT COUNT(*) FROM orders"),
+                _gold("q2", "Count all orders",
+                      "SELECT COUNT(*) FROM orders"),
+                _gold("q3", "Number of orders placed",
+                      "SELECT COUNT(*) FROM orders o")]
+        d = build_gold_duplicates(gold)
+        self.assertEqual(d["total_groups"], 2)
+        self.assertEqual([g["kind"] for g in d["groups"]],
+                         ["gold_sql", "gold_sql_canonical"])
+        self.assertEqual(d["groups"][1]["ids"], ["q1", "q2", "q3"])
+        self.assertEqual(d["duplicate_ids"], ["q1", "q2", "q3"])
+
+    def test_different_tables_are_not_canonical_duplicates(self):
+        gold = [_gold("q1", "How many orders?",
+                      "SELECT COUNT(*) FROM orders o"),
+                _gold("q2", "How many clients?",
+                      "SELECT COUNT(*) FROM clients c")]
+        self.assertEqual(build_gold_duplicates(gold)["total_groups"], 0)
+
 
 class TestRunGoldDuplicates(unittest.TestCase):
     def test_run_carries_gold_duplicates(self):
@@ -133,6 +247,20 @@ class TestRunGoldDuplicates(unittest.TestCase):
         self.assertIn("q061, q063", report)
         self.assertIn("select count(*) from orders where order_date "
                       "between '2025-07-01' and '2025-09-30'", report)
+
+    def test_report_renders_canonical_group(self):
+        # The real gold set has no canonical-only group, so render
+        # one synthetically and check the kind is shown.
+        res = run(runs=1, seed=42)
+        res["gold_duplicates"] = {
+            "groups": [{"kind": "gold_sql_canonical",
+                        "ids": ["q1", "q2"],
+                        "shared": "select count(*) from orders"}],
+            "total_groups": 1, "duplicate_ids": ["q1", "q2"]}
+        report = render_report(res)
+        self.assertIn("## Gold-set near-duplicates", report)
+        self.assertIn("gold_sql_canonical", report)
+        self.assertIn("q1, q2", report)
 
     def test_report_without_duplicates_data_omits_section(self):
         # Results files written before this feature have no key.

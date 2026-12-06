@@ -83,7 +83,7 @@ commit with tests passing and the regression gate green.
       label coverage, in the report, with tests
 - [x] Error-type × difficulty cross-tab in the report: which error
       types cluster at which difficulty, with tests
-- [ ] Gold SQL canonical-form near-duplicates: normalise away table
+- [x] Gold SQL canonical-form near-duplicates: normalise away table
       aliases and quoting in gold SQL and flag groups that match only
       after canonicalisation, extending the near-duplicate check, with
       tests

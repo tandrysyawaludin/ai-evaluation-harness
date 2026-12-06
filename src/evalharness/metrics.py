@@ -13,6 +13,58 @@ def normalise_sql(sql):
     return s
 
 
+# Words that can never be a table alias: a word after a table name that
+# is one of these starts the next clause, not an alias definition.
+_ALIAS_KEYWORDS = {"where", "group", "order", "limit", "join", "on",
+                   "left", "right", "inner", "outer", "cross", "having",
+                   "union", "select", "from", "and", "or", "between"}
+
+
+def canonicalise_sql(sql):
+    """Canonical form of a SQL statement for near-duplicate detection.
+
+    Builds on `normalise_sql` (lowercase, whitespace, trailing `;`)
+    and additionally removes table aliases and identifier quoting, so
+    two gold statements that differ only in aliasing or quoting
+    canonicalise to the same string:
+
+    - quoted identifiers lose their quotes: `"orders"`, `` `orders` ``
+      and `[orders]` all become `orders`. String literals in single
+      quotes are untouched — they are values, not names. (Double-quoted
+      strings are treated as identifiers, matching this harness's
+      SQLite usage; a double-quoted literal containing spaces would
+      not match the identifier pattern and survives.)
+    - alias definitions after a table name are dropped: `FROM orders o`,
+      `JOIN accounts AS a` and `JOIN clients cl` all become the bare
+      table name. A word that is a clause keyword (`WHERE`, `JOIN`, ...)
+      is never treated as an alias.
+    - `alias.` qualifiers on columns are dropped: `o.quantity` and
+      `quantity` are the same column once the alias is gone. This is
+      a heuristic for duplicate detection, not a semantic equivalence:
+      it assumes aliases never disambiguate two columns of the same
+      name, which holds for this gold set's one-alias-per-table style.
+      Decimal literals are safe: the qualifier pattern only matches a
+      qualifier starting with a letter, so `1.5` is untouched.
+    """
+    s = normalise_sql(sql)
+    if not s:
+        return ""
+    s = re.sub(r'"(\w+)"', r"\1", s)
+    s = re.sub(r"`(\w+)`", r"\1", s)
+    s = re.sub(r"\[(\w+)\]", r"\1", s)
+
+    def _strip_alias(m):
+        keyword, table, alias = m.group(1), m.group(2), m.group(3)
+        if alias in _ALIAS_KEYWORDS:
+            return m.group(0)
+        return f"{keyword} {table}"
+
+    s = re.sub(r"\b(from|join)\s+(\w+)(?:\s+as)?\s+(\w+)",
+               _strip_alias, s)
+    s = re.sub(r"\b[a-z_]\w*\.", "", s)
+    return re.sub(r"\s+", " ", s).strip()
+
+
 def exact_match(candidate_sql, gold_sql):
     return normalise_sql(candidate_sql) == normalise_sql(gold_sql)
 

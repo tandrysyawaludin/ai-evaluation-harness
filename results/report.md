@@ -1,6 +1,6 @@
 # Evaluation Report — Brokerage Text-to-SQL Agent
 
-Provenance: gold set `data/gold.jsonl` SHA-256 `e383917514ff10694b673f614d892910917f107176e181c710611bc8b9cc8ea1` · harness commit `917f691b353ec7c96553b101752da2ebdbf01996` — ⚠ working tree had uncommitted changes
+Provenance: gold set `data/gold.jsonl` SHA-256 `e383917514ff10694b673f614d892910917f107176e181c710611bc8b9cc8ea1` · harness commit `8e3023c4d5d775337d9320c315698bc6dbc12084` — ⚠ working tree had uncommitted changes
 
 Gold set: **65 questions** · DB seed: 42 · Runs per system: 3
 
@@ -165,8 +165,8 @@ Reading: if a system shows only seed-dependent failures, its headline accuracy i
 
 | System | Mean | Mean 95% bootstrap CI | p95 |
 |---|---|---|---|
-| system_a | 0.03 ms | [0.01, 0.07] ms | 0.05 ms |
-| system_b | 0.01 ms | [0.01, 0.01] ms | 0.02 ms |
+| system_a | 0.02 ms | [0.01, 0.07] ms | 0.02 ms |
+| system_b | 0.01 ms | [0.01, 0.02] ms | 0.03 ms |
 
 The rule-based systems here answer in well under a millisecond, so these numbers are a floor, not a finding: they exist so that when an LLM-backed system is dropped into the same harness boundary, its latency cost shows up next to its accuracy gain instead of hiding behind it. A system that is 5 points more accurate but 100x slower is a different trade-off, and this table is where it becomes visible.
 
@@ -345,7 +345,7 @@ Most complex questions: q010 (count_by_country, 2 join(s), 1 filter(s), 1 aggreg
 
 ## Gold-set near-duplicates
 
-1 group(s) of gold questions measure the same thing twice: they share a normalised question (same wording, different case / punctuation) or the same gold SQL under different wording. A shared gold SQL is a paraphrase — it tests robustness to phrasing, but it also double-counts one query in the headline accuracy. A shared question is a plain repeat.
+1 group(s) of gold questions measure the same thing twice: they share a normalised question (same wording, different case / punctuation), the same gold SQL under different wording, or the same gold SQL once table aliases and identifier quoting are stripped (canonical form). A shared gold SQL is a paraphrase — it tests robustness to phrasing, but it also double-counts one query in the headline accuracy. A canonical-form match is the same query written with different aliases or quoting. A shared question is a plain repeat.
 
 | Kind | IDs | Shared text / SQL |
 |---|---|---|
