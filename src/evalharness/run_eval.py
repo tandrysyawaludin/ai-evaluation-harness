@@ -1132,6 +1132,57 @@ def build_provenance(gold_path, repo_root=ROOT):
     }
 
 
+def results_staleness_warning(res, repo_root=ROOT):
+    """Warning when `res` was produced by a different harness commit.
+
+    Provenance records the commit that produced a results file, but
+    nothing stops that file being re-rendered (or quoted) after the
+    harness has moved on — the numbers then describe code that is no
+    longer checked out. Compare the recorded commit with the current
+    HEAD and warn when they differ. When the recorded commit is an
+    ancestor of HEAD the numbers plainly predate the current harness;
+    a recorded commit that is not an ancestor (a newer or divergent
+    checkout, or a commit this repo does not know) only supports the
+    weaker claim that the current harness did not produce them, so
+    the wording says that instead. No warning when either side is
+    unknown — old results without provenance, or rendering outside a
+    git checkout — because staleness cannot be established then, and
+    the provenance line already says the commit is unknown.
+    """
+    prov = res.get("provenance")
+    if not isinstance(prov, dict):
+        return None
+    recorded = prov.get("harness_commit")
+    if not isinstance(recorded, str):
+        return None
+    recorded = recorded.strip()
+    if not recorded:
+        return None
+    current = _git_output(["rev-parse", "HEAD"], repo_root)
+    if not current:
+        return None
+    # Resolve an abbreviated recorded hash so the same commit written
+    # short does not warn. A hash this repo cannot resolve stays as
+    # recorded: it still differs from HEAD.
+    resolved = None
+    if re.fullmatch(r"[0-9a-fA-F]{7,40}", recorded):
+        resolved = _git_output(
+            ["rev-parse", "--verify", f"{recorded}^{{commit}}"], repo_root)
+    if (resolved or recorded) == current:
+        return None
+    # `merge-base --is-ancestor` exits 0 with empty stdout exactly
+    # when the recorded commit is an ancestor of HEAD.
+    is_ancestor = resolved is not None and _git_output(
+        ["merge-base", "--is-ancestor", resolved, current],
+        repo_root) is not None
+    relation = ("these numbers predate the current harness"
+                if is_ancestor else
+                "these numbers were not produced by the current harness")
+    return (f"⚠ Stale results: recorded harness commit `{recorded}` "
+            f"differs from the current checkout `{current}` — "
+            f"{relation}; re-run the eval before quoting them.")
+
+
 def _run_single_seed(runs, seed, gold, calibrate_judge=True):
     """Full evaluation under one DB seed. Judge calibration is
     seed-independent (it grades human labels, not DB rows), so only the
@@ -1365,7 +1416,7 @@ def _bootstrap_cell_ms(ci):
     return f"[{ci[0]:.2f}, {ci[1]:.2f}] ms"
 
 
-def render_report(res, failures_csv=None):
+def render_report(res, failures_csv=None, repo_root=ROOT):
     a, b = res["systems"]["system_a"], res["systems"]["system_b"]
     cmp_ = res["comparison"]
     j = res["judge_calibration"]
@@ -1383,6 +1434,9 @@ def render_report(res, failures_csv=None):
         L.append(f"Provenance: gold set `{prov.get('gold_path', 'data/gold.jsonl')}` "
                  f"SHA-256 `{prov['gold_sha256']}` · harness commit "
                  f"{commit_text}{tree}\n")
+        warning = results_staleness_warning(res, repo_root=repo_root)
+        if warning:
+            L.append(warning + "\n")
     L.append(f"Gold set: **{res['gold_size']} questions** · DB seed: {res['db_seed']} · "
              f"Runs per system: {res['runs_per_system']}\n")
     category_filter = res.get("category_filter")

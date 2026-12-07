@@ -87,7 +87,7 @@ commit with tests passing and the regression gate green.
       aliases and quoting in gold SQL and flag groups that match only
       after canonicalisation, extending the near-duplicate check, with
       tests
-- [ ] Results staleness warning: when the report is rendered from a
+- [x] Results staleness warning: when the report is rendered from a
       results.json whose recorded harness commit differs from the
       current checkout, warn in the report header that the numbers
       predate the current harness, with tests

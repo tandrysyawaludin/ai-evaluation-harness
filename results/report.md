@@ -1,6 +1,6 @@
 # Evaluation Report — Brokerage Text-to-SQL Agent
 
-Provenance: gold set `data/gold.jsonl` SHA-256 `e383917514ff10694b673f614d892910917f107176e181c710611bc8b9cc8ea1` · harness commit `8e3023c4d5d775337d9320c315698bc6dbc12084` — ⚠ working tree had uncommitted changes
+Provenance: gold set `data/gold.jsonl` SHA-256 `e383917514ff10694b673f614d892910917f107176e181c710611bc8b9cc8ea1` · harness commit `2733790ca3251a0072c9fefa768f888255c85873` — ⚠ working tree had uncommitted changes
 
 Gold set: **65 questions** · DB seed: 42 · Runs per system: 3
 
@@ -165,8 +165,8 @@ Reading: if a system shows only seed-dependent failures, its headline accuracy i
 
 | System | Mean | Mean 95% bootstrap CI | p95 |
 |---|---|---|---|
-| system_a | 0.02 ms | [0.01, 0.07] ms | 0.02 ms |
-| system_b | 0.01 ms | [0.01, 0.02] ms | 0.03 ms |
+| system_a | 0.02 ms | [0.01, 0.07] ms | 0.01 ms |
+| system_b | 0.01 ms | [0.01, 0.01] ms | 0.02 ms |
 
 The rule-based systems here answer in well under a millisecond, so these numbers are a floor, not a finding: they exist so that when an LLM-backed system is dropped into the same harness boundary, its latency cost shows up next to its accuracy gain instead of hiding behind it. A system that is 5 points more accurate but 100x slower is a different trade-off, and this table is where it becomes visible.
 
