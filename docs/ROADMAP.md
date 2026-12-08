@@ -91,6 +91,23 @@ commit with tests passing and the regression gate green.
       results.json whose recorded harness commit differs from the
       current checkout, warn in the report header that the numbers
       predate the current harness, with tests
+- [x] Numeric near-miss profile: for wrong scalar numeric answers,
+      bucket relative error (≤1%, ≤5%, ≤25%, >25%), with sign flips
+      and zero-gold answers separated, in results.json and the
+      report, with tests
+- [ ] Gold-answer degeneracy audit: flag empty, all-null and zero-only
+      gold results under each DB seed, so weakly discriminating
+      questions are visible, in results.json and the report, with tests
+- [ ] Judge calibration by category: agreement and Cohen's kappa per
+      category where human labels exist, flagging categories with too
+      few labels to interpret, in results.json and the report, with tests
+- [ ] Latency tail profile: p99, maximum and the slowest questions per
+      system, so a good mean cannot hide a bad tail, in results.json
+      and the report, with tests
+- [ ] Category concentration profile: largest category share, Shannon
+      entropy and effective number of categories, flagging a gold set
+      dominated by one category, in results.json and the report, with
+      tests
 
 ## Done
 

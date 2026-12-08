@@ -54,6 +54,16 @@ Principles:
   SQL, exact match, latency) — so a human can triage the errors in a
   spreadsheet without re-running the eval or digging through
   `results.json`.
+- **Numeric near-miss profile.** Binary execution accuracy cannot
+  distinguish an answer 1% off from one ten times too large. For wrong
+  answers where both gold and candidate results are a single finite
+  number, the report buckets relative error (≤1%, ≤5%, ≤25%, >25%),
+  separates sign flips and zero-gold answers, and gives the median
+  relative error over nonzero-gold failures. Execution errors and
+  non-scalar or non-numeric results are excluded by reason, so the
+  eligible denominator stays auditable. A profile with no near misses
+  and a large median error says the failures are structural, not
+  rounding differences.
 - **Latency.** Every question records the time spent inside the system
   function (generation time, not SQL execution time); the harness reports
   mean and p95 per system, in the console output, `results.json`, and the

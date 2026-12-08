@@ -20,8 +20,10 @@ Usage:  PYTHONPATH=src python -m evalharness.run_eval --runs 3
 import argparse
 import hashlib
 import json
+import math
 import os
 import re
+import statistics
 import subprocess
 from collections import Counter, defaultdict
 
@@ -30,7 +32,7 @@ from .db import build_db
 from .failures import write_failures_csv
 from .judge import DISAGREEMENT_PATTERNS, calibrate
 from .metrics import (_where_conjuncts, canonicalise_sql, evaluate_system,
-                     normalise_sql)
+                     execute, normalise_sql)
 from .stats import (bootstrap_ci, bootstrap_diff_ci, mcnemar,
                     sample_size_for_difference, wilson_interval)
 from .systems import SYSTEMS
@@ -520,6 +522,155 @@ def build_error_cross_tab_by_difficulty(records_a, records_b):
         "systems": {
             "system_a": _cross_tab_by_difficulty_for_records(records_a),
             "system_b": _cross_tab_by_difficulty_for_records(records_b),
+        },
+    }
+
+
+# Relative-error bands for wrong scalar numeric answers. Sign flips and
+# zero-gold answers are separate buckets: a sign flip is a direction
+# error, not merely a large miss, and relative error is undefined when
+# the gold answer is zero.
+NEAR_MISS_BUCKETS = ("within_1pct", "within_5pct", "within_25pct",
+                     "over_25pct", "sign_flip", "zero_gold")
+NEAR_MISS_EXCLUSION_REASONS = ("candidate_execution_error",
+                               "gold_not_scalar_numeric",
+                               "candidate_not_scalar_numeric")
+
+
+def _scalar_numeric(rows):
+    """The single finite number in a one-row, one-column result.
+
+    Returns None for empty, multi-row, multi-column, text, null, boolean,
+    or non-finite results — the shapes a relative-error profile cannot
+    describe honestly.
+    """
+    if not rows or len(rows) != 1 or len(rows[0]) != 1:
+        return None
+    value = rows[0][0]
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    return value if math.isfinite(value) else None
+
+
+def _numeric_near_miss_bucket(gold_value, candidate_value):
+    """Bucket one wrong scalar numeric answer by relative error.
+
+    Returns (bucket, relative_error). Relative error is None only for a
+    zero gold answer, where the ratio is undefined. The small epsilon
+    keeps mathematically exact 1% / 5% / 25% boundaries in their band
+    despite binary floating-point representation.
+    """
+    if gold_value == 0:
+        return "zero_gold", None
+    relative_error = abs(candidate_value - gold_value) / abs(gold_value)
+    if gold_value * candidate_value < 0:
+        return "sign_flip", relative_error
+    for threshold, bucket in ((0.01, "within_1pct"),
+                              (0.05, "within_5pct"),
+                              (0.25, "within_25pct")):
+        if relative_error <= threshold + 1e-12:
+            return bucket, relative_error
+    return "over_25pct", relative_error
+
+
+def build_numeric_near_misses(conn, records_a, records_b):
+    """How close wrong scalar numeric answers were, per system.
+
+    Execution accuracy is binary: an answer 1% off and an answer ten
+    times too large are both simply wrong. For failures where both the
+    gold and candidate results are a single finite number, this profile
+    buckets the relative error (≤1%, ≤5%, ≤25%, >25%), separating sign
+    flips and zero-gold answers, and reports the median relative error
+    over nonzero-gold failures. Failures that cannot be described this
+    way — candidate execution errors and non-scalar or non-numeric
+    results — are counted by exclusion reason rather than silently
+    dropped, so the eligible denominator is auditable.
+    """
+    if len(records_a) != len(records_b):
+        raise ValueError(
+            "cannot build numeric near-miss profile: record counts differ "
+            f"({len(records_a)} vs {len(records_b)})")
+    for ra, rb in zip(records_a, records_b):
+        if ra["id"] != rb["id"]:
+            raise ValueError(
+                "cannot build numeric near-miss profile: record ids "
+                f"misaligned ({ra['id']} vs {rb['id']})")
+
+    def profile(records):
+        rows = []
+        excluded = Counter()
+        total_wrong = 0
+        for r in records:
+            if r["execution_correct"]:
+                continue
+            total_wrong += 1
+            gold_rows, gold_err = execute(conn, r["gold_sql"])
+            if gold_err is not None:
+                raise ValueError(
+                    f"gold SQL failed for {r['id']}: {gold_err}")
+            candidate_rows, candidate_err = execute(
+                conn, r["candidate_sql"])
+            gold_value = _scalar_numeric(gold_rows)
+            candidate_value = _scalar_numeric(candidate_rows)
+            if candidate_err is not None:
+                excluded["candidate_execution_error"] += 1
+                continue
+            if gold_value is None:
+                excluded["gold_not_scalar_numeric"] += 1
+                continue
+            if candidate_value is None:
+                excluded["candidate_not_scalar_numeric"] += 1
+                continue
+            bucket, relative_error = _numeric_near_miss_bucket(
+                gold_value, candidate_value)
+            rows.append({
+                "id": r["id"],
+                "category": r["category"],
+                "difficulty": r["difficulty"],
+                "error": r.get("error"),
+                "gold_value": gold_value,
+                "candidate_value": candidate_value,
+                "relative_error": relative_error,
+                "bucket": bucket,
+            })
+
+        bucket_counts = {bucket: 0 for bucket in NEAR_MISS_BUCKETS}
+        for row in rows:
+            bucket_counts[row["bucket"]] += 1
+        eligible = len(rows)
+        relative_errors = [row["relative_error"] for row in rows
+                           if row["relative_error"] is not None]
+        near_rows = sorted(
+            (row for row in rows
+             if row["bucket"] in ("within_1pct", "within_5pct")),
+            key=lambda row: (row["relative_error"], row["id"]))
+        return {
+            "total_wrong": total_wrong,
+            "eligible_wrong": eligible,
+            "excluded_wrong": total_wrong - eligible,
+            "excluded_reasons": {
+                reason: excluded[reason]
+                for reason in NEAR_MISS_EXCLUSION_REASONS},
+            "bucket_counts": bucket_counts,
+            "bucket_shares": {
+                bucket: (bucket_counts[bucket] / eligible
+                         if eligible else 0.0)
+                for bucket in NEAR_MISS_BUCKETS},
+            "near_miss_count": len(near_rows),
+            "near_miss_share": (len(near_rows) / eligible
+                                if eligible else 0.0),
+            "near_miss_ids": [row["id"] for row in near_rows],
+            "median_relative_error": (
+                statistics.median(relative_errors)
+                if relative_errors else None),
+            "rows": rows,
+        }
+
+    return {
+        "buckets": list(NEAR_MISS_BUCKETS),
+        "systems": {
+            "system_a": profile(records_a),
+            "system_b": profile(records_b),
         },
     }
 
@@ -1317,6 +1468,9 @@ def _run_single_seed(runs, seed, gold, calibrate_judge=True):
             per_system["system_b"]["records"]),
         "error_cross_tab_by_difficulty": build_error_cross_tab_by_difficulty(
             per_system["system_a"]["records"],
+            per_system["system_b"]["records"]),
+        "numeric_near_misses": build_numeric_near_misses(
+            conn, per_system["system_a"]["records"],
             per_system["system_b"]["records"]),
         "system_a_errors": errors_a,
         "judge_calibration": judge_result,
@@ -2148,6 +2302,91 @@ def render_report(res, failures_csv=None, repo_root=ROOT):
                          f"mode is not a hard-question problem; it spans "
                          f"the whole ladder, easy questions included.")
             L.append("")
+    near_misses = res.get("numeric_near_misses")
+    if near_misses:
+        L.append("")
+        L.append("## Numeric near-miss profile\n")
+        L.append("Execution accuracy treats an answer 1% off and an answer "
+                 "ten times too large as the same failure. This profile "
+                 "looks only at wrong answers where both the gold and "
+                 "candidate results are a single finite number, and "
+                 "buckets their relative error. Candidate execution "
+                 "errors and non-scalar or non-numeric results are "
+                 "excluded and counted, not silently dropped. Buckets "
+                 "are mutually exclusive: sign flips and zero-gold "
+                 "answers are separated before the relative-error bands, "
+                 "and the median relative error excludes zero-gold "
+                 "answers because that ratio is undefined.\n")
+        L.append("| System | Wrong | Scalar numeric wrong | Excluded | "
+                 "≤1% | >1–5% | >5–25% | >25% | Sign flip | Zero gold | "
+                 "Median relative error |")
+        L.append("|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|")
+        for name in ("system_a", "system_b"):
+            profile = near_misses["systems"][name]
+            counts = profile["bucket_counts"]
+
+            def bucket_cell(bucket, profile=profile, counts=counts):
+                if not profile["eligible_wrong"]:
+                    return "0"
+                return (f"{counts[bucket]} "
+                        f"({profile['bucket_shares'][bucket]:.0%})")
+
+            median = profile["median_relative_error"]
+            median_text = f"{median:.1%}" if median is not None else "—"
+            L.append(
+                f"| {name} | {profile['total_wrong']} | "
+                f"{profile['eligible_wrong']} | "
+                f"{profile['excluded_wrong']} | "
+                f"{bucket_cell('within_1pct')} | "
+                f"{bucket_cell('within_5pct')} | "
+                f"{bucket_cell('within_25pct')} | "
+                f"{bucket_cell('over_25pct')} | "
+                f"{bucket_cell('sign_flip')} | "
+                f"{bucket_cell('zero_gold')} | {median_text} |")
+        L.append("")
+        for name in ("system_a", "system_b"):
+            profile = near_misses["systems"][name]
+            if not profile["eligible_wrong"]:
+                if profile["total_wrong"]:
+                    L.append(
+                        f"- {name}: no wrong scalar numeric answers; "
+                        f"all {profile['total_wrong']} failures were "
+                        "excluded from this profile.")
+                else:
+                    L.append(f"- {name}: no failures to profile.")
+                continue
+            sentence = (
+                f"- {name}: {profile['near_miss_count']} of "
+                f"{profile['eligible_wrong']} scalar numeric failures "
+                f"({profile['near_miss_share']:.0%}) are within 5% of "
+                "the gold answer.")
+            if profile["near_miss_ids"]:
+                sentence += (" Closest: "
+                             + ", ".join(profile["near_miss_ids"]) + ".")
+            median = profile["median_relative_error"]
+            if median is not None:
+                sentence += f" Median relative error is {median:.1%}."
+                if not profile["near_miss_count"] and median > 0.25:
+                    sentence += (" These are structural misses, not "
+                                 "rounding differences.")
+            if profile["excluded_wrong"]:
+                reasons = profile["excluded_reasons"]
+                parts = []
+                if reasons["candidate_execution_error"]:
+                    parts.append(
+                        f"{reasons['candidate_execution_error']} candidate "
+                        "execution error(s)")
+                if reasons["gold_not_scalar_numeric"]:
+                    parts.append(
+                        f"{reasons['gold_not_scalar_numeric']} gold "
+                        "result(s) not scalar numeric")
+                if reasons["candidate_not_scalar_numeric"]:
+                    parts.append(
+                        f"{reasons['candidate_not_scalar_numeric']} "
+                        "candidate result(s) not scalar numeric")
+                sentence += " Excluded: " + ", ".join(parts) + "."
+            L.append(sentence)
+        L.append("")
     if failures_csv:
         L.append("")
         L.append(f"Full failure list for manual error review: `{failures_csv}` "

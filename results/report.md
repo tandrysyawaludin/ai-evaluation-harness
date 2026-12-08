@@ -1,6 +1,6 @@
 # Evaluation Report — Brokerage Text-to-SQL Agent
 
-Provenance: gold set `data/gold.jsonl` SHA-256 `e383917514ff10694b673f614d892910917f107176e181c710611bc8b9cc8ea1` · harness commit `2733790ca3251a0072c9fefa768f888255c85873` — ⚠ working tree had uncommitted changes
+Provenance: gold set `data/gold.jsonl` SHA-256 `e383917514ff10694b673f614d892910917f107176e181c710611bc8b9cc8ea1` · harness commit `370c8c6aa18af81b31bbe1b44bc0401c1570132e` — ⚠ working tree had uncommitted changes
 
 Gold set: **65 questions** · DB seed: 42 · Runs per system: 3
 
@@ -165,7 +165,7 @@ Reading: if a system shows only seed-dependent failures, its headline accuracy i
 
 | System | Mean | Mean 95% bootstrap CI | p95 |
 |---|---|---|---|
-| system_a | 0.02 ms | [0.01, 0.07] ms | 0.01 ms |
+| system_a | 0.02 ms | [0.01, 0.07] ms | 0.02 ms |
 | system_b | 0.01 ms | [0.01, 0.01] ms | 0.02 ms |
 
 The rule-based systems here answer in well under a millisecond, so these numbers are a floor, not a finding: they exist so that when an LLM-backed system is dropped into the same harness boundary, its latency cost shows up next to its accuracy gain instead of hiding behind it. A system that is 5 points more accurate but 100x slower is a different trade-off, and this table is where it becomes visible.
@@ -469,6 +469,19 @@ Dominant error per difficulty: wrong_filter dominates 3 difficulties (easy, medi
 wrong_filter dominates every difficulty — the failure mode is not a hard-question problem; it spans the whole ladder, easy questions included.
 
 - system_b: **0 failures** — nothing to cross-tabulate.
+
+## Numeric near-miss profile
+
+Execution accuracy treats an answer 1% off and an answer ten times too large as the same failure. This profile looks only at wrong answers where both the gold and candidate results are a single finite number, and buckets their relative error. Candidate execution errors and non-scalar or non-numeric results are excluded and counted, not silently dropped. Buckets are mutually exclusive: sign flips and zero-gold answers are separated before the relative-error bands, and the median relative error excludes zero-gold answers because that ratio is undefined.
+
+| System | Wrong | Scalar numeric wrong | Excluded | ≤1% | >1–5% | >5–25% | >25% | Sign flip | Zero gold | Median relative error |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| system_a | 36 | 36 | 0 | 0 (0%) | 0 (0%) | 2 (6%) | 33 (92%) | 0 (0%) | 1 (3%) | 117.5% |
+| system_b | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | — |
+
+- system_a: 0 of 36 scalar numeric failures (0%) are within 5% of the gold answer. Median relative error is 117.5%. These are structural misses, not rounding differences.
+- system_b: no failures to profile.
+
 
 Full failure list for manual error review: `results/failures.csv` (one row per failed question, both systems).
 
