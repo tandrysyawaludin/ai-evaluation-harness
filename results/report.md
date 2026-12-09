@@ -1,6 +1,6 @@
 # Evaluation Report — Brokerage Text-to-SQL Agent
 
-Provenance: gold set `data/gold.jsonl` SHA-256 `e383917514ff10694b673f614d892910917f107176e181c710611bc8b9cc8ea1` · harness commit `370c8c6aa18af81b31bbe1b44bc0401c1570132e` — ⚠ working tree had uncommitted changes
+Provenance: gold set `data/gold.jsonl` SHA-256 `e383917514ff10694b673f614d892910917f107176e181c710611bc8b9cc8ea1` · harness commit `66b883f98daa67c91f9b3125cce8703856b586ce` — ⚠ working tree had uncommitted changes
 
 Gold set: **65 questions** · DB seed: 42 · Runs per system: 3
 
@@ -161,12 +161,29 @@ The seed-sensitivity table above says whether the headline numbers move across s
 
 Reading: if a system shows only seed-dependent failures, its headline accuracy is a property of the data draw as much as of the system — more seeds would move it. Stable failures are the ones a fix can reliably remove, whatever the next database draw looks like.
 
+## Gold-answer degeneracy audit
+
+A gold result can itself be weakly discriminating: **empty** (no rows), **all-null** (every cell NULL) or **zero-only** (every cell a numeric zero). A candidate returning the same trivial shape scores correct without answering the question, so such a question says little about either system on that data draw. The definitions are strict — a result mixing nulls, zeros and real values still discriminates and is not flagged. Gold SQL is re-executed under each DB seed (42, 1234).
+
+| DB seed | Gold questions | Degenerate | Empty | All-null | Zero-only |
+|---|---:|---:|---:|---:|---:|
+| 42 | 65 | 1 (2%) | 0 | 0 | 1 |
+| 1234 | 65 | 0 (0%) | 0 | 0 | 0 |
+
+1 question(s) degenerate under at least one seed: **0 under every seed**, **1 under some seeds only**.
+
+| ID | Category | Difficulty | Status | Kind by seed |
+|---|---|---|---|---|
+| q064 | count_by_date_range | hard | degenerate (some seeds) | 42: zero_only; 1234: — |
+
+Reading: a question degenerate under every seed needs fixing in the gold set or the data generator — it cannot discriminate on any draw. One degenerate under some seeds only is seed luck: its score contribution moves with the database contents, so read its pass/fail next to the seed-sensitivity table, not as a system property.
+
 ## Latency (per-question generation time, first pass)
 
 | System | Mean | Mean 95% bootstrap CI | p95 |
 |---|---|---|---|
 | system_a | 0.02 ms | [0.01, 0.07] ms | 0.02 ms |
-| system_b | 0.01 ms | [0.01, 0.01] ms | 0.02 ms |
+| system_b | 0.01 ms | [0.01, 0.01] ms | 0.01 ms |
 
 The rule-based systems here answer in well under a millisecond, so these numbers are a floor, not a finding: they exist so that when an LLM-backed system is dropped into the same harness boundary, its latency cost shows up next to its accuracy gain instead of hiding behind it. A system that is 5 points more accurate but 100x slower is a different trade-off, and this table is where it becomes visible.
 

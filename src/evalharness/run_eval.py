@@ -183,6 +183,166 @@ def build_seed_failure_stability(per_seed, gold):
     }
 
 
+# Gold-answer degeneracy kinds, in report order. The definitions are
+# deliberately strict (see _gold_degeneracy_kind): a result mixing nulls,
+# zeros and real values still discriminates, so it is not flagged.
+GOLD_DEGENERACY_KINDS = ("empty", "all_null", "zero_only")
+
+
+def _gold_degeneracy_kind(rows):
+    """Classify a gold result that barely discriminates, or None.
+
+    - "empty": no rows (or rows carrying no values at all) — any
+      candidate returning nothing scores correct.
+    - "all_null": at least one row and every cell is NULL — the
+      aggregate-over-nothing shape (e.g. AVG over an empty filter).
+    - "zero_only": at least one row and every cell is a numeric zero
+      (booleans excluded) — a count/sum over nothing matching.
+
+    Anything else returns None, including mixed null/zero results and
+    results with text cells: those still carry information a wrong
+    candidate is unlikely to reproduce by accident.
+    """
+    if not rows:
+        return "empty"
+    cells = [cell for row in rows for cell in row]
+    if not cells:
+        return "empty"
+    if all(cell is None for cell in cells):
+        return "all_null"
+    if all(isinstance(cell, (int, float))
+           and not isinstance(cell, bool) and cell == 0
+           for cell in cells):
+        return "zero_only"
+    return None
+
+
+def build_gold_degeneracy(conn, gold, seed=None):
+    """Degenerate gold results under one DB seed.
+
+    Executes every gold SQL on `conn` and flags the questions whose
+    gold result is empty, all-null or zero-only. Such a question is
+    weakly discriminating on this data draw: a candidate can score
+    correct by returning the same trivial shape without answering the
+    question, and a wrong candidate is barely distinguishable from a
+    right one. Only flagged questions are listed, in gold order, with
+    per-kind counts so the denominator stays auditable.
+    """
+    rows = []
+    kind_counts = {kind: 0 for kind in GOLD_DEGENERACY_KINDS}
+    for item in gold:
+        gold_rows, gold_err = execute(conn, item["gold_sql"])
+        if gold_err is not None:
+            raise ValueError(
+                f"gold SQL failed for {item['id']}: {gold_err}")
+        kind = _gold_degeneracy_kind(gold_rows)
+        if kind is None:
+            continue
+        kind_counts[kind] += 1
+        rows.append({
+            "id": item["id"],
+            "category": item["category"],
+            "difficulty": item["difficulty"],
+            "kind": kind,
+            "row_count": len(gold_rows),
+        })
+    return {
+        "db_seed": seed,
+        "gold_size": len(gold),
+        "degenerate_count": len(rows),
+        "degenerate_share": len(rows) / len(gold) if gold else 0.0,
+        "kind_counts": kind_counts,
+        "degenerate_ids": [row["id"] for row in rows],
+        "rows": rows,
+    }
+
+
+def build_gold_degeneracy_audit(per_seed, gold):
+    """Gold-answer degeneracy under each DB seed, summarised across seeds.
+
+    `per_seed` maps a DB seed to that seed's full result dict (as
+    returned by `_run_single_seed`, carrying its `gold_degeneracy`
+    audit); `gold` is the gold set, in order. A question degenerate
+    under every seed is always degenerate — the question or the data
+    generator needs fixing, whatever the draw. One degenerate under
+    some seeds only is sometimes degenerate — this draw happens to
+    make it trivial, so its score contribution is seed luck. Rows
+    list only questions degenerate under at least one seed, always-
+    degenerate first, then by question id, with the kind under each
+    seed (None where the gold result was healthy).
+    """
+    if not per_seed:
+        raise ValueError(
+            "cannot build gold degeneracy audit: no seeds given")
+    seeds = sorted(per_seed)
+    gold_by_id = {item["id"]: item for item in gold}
+
+    kinds_by_id = {}  # question id -> {seed: kind}
+    per_seed_summary = {}
+    for seed in seeds:
+        audit = per_seed[seed].get("gold_degeneracy")
+        if audit is None:
+            raise ValueError(
+                "cannot build gold degeneracy audit: no gold degeneracy "
+                f"audit for seed {seed}")
+        if audit["gold_size"] != len(gold):
+            raise ValueError(
+                "cannot build gold degeneracy audit: gold and audit "
+                f"counts differ ({len(gold)} gold, "
+                f"{audit['gold_size']} audited for seed {seed})")
+        per_seed_summary[str(seed)] = audit
+        seen = set()
+        for row in audit["rows"]:
+            if row["id"] not in gold_by_id:
+                raise ValueError(
+                    "cannot build gold degeneracy audit: degenerate id "
+                    f"{row['id']} for seed {seed} is not in the gold set")
+            if row["id"] in seen:
+                raise ValueError(
+                    "cannot build gold degeneracy audit: duplicate "
+                    f"degenerate id {row['id']} for seed {seed}")
+            if row["kind"] not in GOLD_DEGENERACY_KINDS:
+                raise ValueError(
+                    "cannot build gold degeneracy audit: unknown "
+                    f"degeneracy kind {row['kind']!r} for "
+                    f"{row['id']}, seed {seed}")
+            seen.add(row["id"])
+            kinds_by_id.setdefault(row["id"], {})[seed] = row["kind"]
+
+    questions = []
+    for qid, kinds in kinds_by_id.items():
+        item = gold_by_id[qid]
+        degenerate_seeds = [s for s in seeds if s in kinds]
+        questions.append({
+            "id": qid,
+            "category": item["category"],
+            "difficulty": item["difficulty"],
+            "status": ("always_degenerate"
+                       if len(degenerate_seeds) == len(seeds)
+                       else "sometimes_degenerate"),
+            "degenerate_seeds": degenerate_seeds,
+            "kinds_by_seed": {str(s): kinds.get(s) for s in seeds},
+        })
+    questions.sort(key=lambda q: (
+        0 if q["status"] == "always_degenerate" else 1, q["id"]))
+    always_ids = [q["id"] for q in questions
+                  if q["status"] == "always_degenerate"]
+    sometimes_ids = [q["id"] for q in questions
+                     if q["status"] == "sometimes_degenerate"]
+    return {
+        "seeds": seeds,
+        "kinds": list(GOLD_DEGENERACY_KINDS),
+        "gold_size": len(gold),
+        "per_seed": per_seed_summary,
+        "questions": questions,
+        "total_questions_with_any_degeneracy": len(questions),
+        "always_degenerate_count": len(always_ids),
+        "always_degenerate_ids": always_ids,
+        "sometimes_degenerate_count": len(sometimes_ids),
+        "sometimes_degenerate_ids": sometimes_ids,
+    }
+
+
 def build_win_loss(records_a, records_b):
     """Per-question win/loss table for the paired system comparison.
 
@@ -1460,6 +1620,7 @@ def _run_single_seed(runs, seed, gold, calibrate_judge=True):
         "coverage_matrix": build_coverage_matrix(gold),
         "gold_duplicates": build_gold_duplicates(gold),
         "gold_complexity": build_gold_complexity(gold),
+        "gold_degeneracy": build_gold_degeneracy(conn, gold, seed=seed),
         "split_half": build_split_half(
             gold, per_system["system_a"]["records"],
             per_system["system_b"]["records"]),
@@ -1551,6 +1712,10 @@ def run(runs=3, seed=42, seeds=None, categories=None):
     primary["seed_failure_stability"] = (
         build_seed_failure_stability(per_seed, gold)
         if len(seeds) > 1 else None)
+    # Unlike the seed comparisons above, the degeneracy audit is
+    # meaningful under a single seed too, so it is always recorded.
+    primary["gold_degeneracy_audit"] = build_gold_degeneracy_audit(
+        per_seed, gold)
     return primary
 
 
@@ -1756,6 +1921,65 @@ def render_report(res, failures_csv=None, repo_root=ROOT):
                      "draw looks like.")
         else:
             L.append("No question failed under any seed for either system.")
+        L.append("")
+    degeneracy = res.get("gold_degeneracy_audit")
+    if degeneracy:
+        L.append("## Gold-answer degeneracy audit\n")
+        L.append("A gold result can itself be weakly discriminating: "
+                 "**empty** (no rows), **all-null** (every cell NULL) "
+                 "or **zero-only** (every cell a numeric zero). A "
+                 "candidate returning the same trivial shape scores "
+                 "correct without answering the question, so such a "
+                 "question says little about either system on that "
+                 "data draw. The definitions are strict — a result "
+                 "mixing nulls, zeros and real values still "
+                 "discriminates and is not flagged. Gold SQL is "
+                 "re-executed under each DB seed "
+                 f"({', '.join(str(s) for s in degeneracy['seeds'])}).\n")
+        L.append("| DB seed | Gold questions | Degenerate | Empty | "
+                 "All-null | Zero-only |")
+        L.append("|---|---:|---:|---:|---:|---:|")
+        for seed in degeneracy["seeds"]:
+            audit = degeneracy["per_seed"][str(seed)]
+            counts = audit["kind_counts"]
+            L.append(f"| {seed} | {audit['gold_size']} | "
+                     f"{audit['degenerate_count']} "
+                     f"({audit['degenerate_share']:.0%}) | "
+                     f"{counts['empty']} | {counts['all_null']} | "
+                     f"{counts['zero_only']} |")
+        L.append("")
+        if degeneracy["questions"]:
+            L.append(f"{degeneracy['total_questions_with_any_degeneracy']} "
+                     f"question(s) degenerate under at least one seed: "
+                     f"**{degeneracy['always_degenerate_count']} under "
+                     f"every seed**, "
+                     f"**{degeneracy['sometimes_degenerate_count']} "
+                     f"under some seeds only**.\n")
+            L.append("| ID | Category | Difficulty | Status | "
+                     "Kind by seed |")
+            L.append("|---|---|---|---|---|")
+            for q in degeneracy["questions"]:
+                status = ("degenerate (all seeds)"
+                          if q["status"] == "always_degenerate"
+                          else "degenerate (some seeds)")
+                kinds = "; ".join(
+                    f"{seed}: {q['kinds_by_seed'][str(seed)] or '—'}"
+                    for seed in degeneracy["seeds"])
+                L.append(f"| {q['id']} | {q['category']} | "
+                         f"{q['difficulty']} | {status} | {kinds} |")
+            L.append("")
+            L.append("Reading: a question degenerate under every seed "
+                     "needs fixing in the gold set or the data "
+                     "generator — it cannot discriminate on any draw. "
+                     "One degenerate under some seeds only is seed "
+                     "luck: its score contribution moves with the "
+                     "database contents, so read its pass/fail next "
+                     "to the seed-sensitivity table, not as a system "
+                     "property.")
+        else:
+            L.append("No gold result was empty, all-null or zero-only "
+                     "under any seed — every question's gold answer "
+                     "carries information a candidate must reproduce.")
         L.append("")
     L.append("## Latency (per-question generation time, first pass)\n")
     L.append("| System | Mean | Mean 95% bootstrap CI | p95 |")
@@ -2638,6 +2862,14 @@ def main():
                   f"{s['stable_failure_count']} stable, "
                   f"{s['seed_dependent_failure_count']} seed-dependent "
                   f"failures")
+    degeneracy = res.get("gold_degeneracy_audit")
+    if degeneracy:
+        print(f"gold degeneracy audit: "
+              f"{degeneracy['total_questions_with_any_degeneracy']} "
+              f"question(s) degenerate under at least one seed "
+              f"({degeneracy['always_degenerate_count']} under every "
+              f"seed, {degeneracy['sometimes_degenerate_count']} under "
+              f"some seeds only)")
     print(f"wrote {args.out_dir}/results.json, report.md and failures.csv")
 
 

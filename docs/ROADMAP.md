@@ -95,7 +95,7 @@ commit with tests passing and the regression gate green.
       bucket relative error (≤1%, ≤5%, ≤25%, >25%), with sign flips
       and zero-gold answers separated, in results.json and the
       report, with tests
-- [ ] Gold-answer degeneracy audit: flag empty, all-null and zero-only
+- [x] Gold-answer degeneracy audit: flag empty, all-null and zero-only
       gold results under each DB seed, so weakly discriminating
       questions are visible, in results.json and the report, with tests
 - [ ] Judge calibration by category: agreement and Cohen's kappa per

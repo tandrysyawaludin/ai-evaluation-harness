@@ -137,6 +137,18 @@ only some seeds is seed-dependent, a borderline query whose answer
 flips with the data. Both are listed per question in `results.json`
 and in the report, next to the seed-sensitivity table.
 
+The gold answers themselves are audited the same way, in
+`gold_degeneracy_audit`: under each seed, a gold result that is empty
+(no rows), all-null (every cell NULL) or zero-only (every cell a
+numeric zero) is flagged, because a candidate returning the same
+trivial shape scores correct without answering the question — the
+question barely discriminates on that draw. The definitions are
+strict, so a result mixing nulls, zeros and real values is not
+flagged. A question degenerate under every seed needs fixing in the
+gold set or the data generator; one degenerate under some seeds only
+is seed luck, and its pass/fail should be read next to the
+seed-sensitivity table rather than as a system property.
+
 For targeted iteration, `--category` restricts a run to the named gold
 categories (e.g. `--category count_by_date_range`), so a fix for one
 kind of question can be checked without re-running the whole set. A
