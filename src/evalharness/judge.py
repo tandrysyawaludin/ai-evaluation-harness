@@ -246,6 +246,16 @@ ANSWER_TYPES = ("numeric", "text")
 # judge grades hard questions' answers as reliably as easy ones'.
 DIFFICULTIES = ("easy", "medium", "hard")
 
+# Minimum labels before a per-category agreement/kappa is treated as
+# interpretable. This is deliberately stricter than the label-coverage
+# "thin" threshold (< 3 labels, see run_eval.build_label_coverage):
+# coverage asks whether a category is measured at all, while a kappa
+# on 3-4 labels still swings between extremes on a single label
+# (several current categories sit at kappa 1.000 or 0.000 on n <= 4),
+# so those rows are reported for audit but flagged, not read as
+# evidence about the judge in that category.
+CATEGORY_CALIBRATION_MIN_LABELS = 5
+
 
 def answer_type(gold_answer):
     """'numeric' when the gold answer states its headline as digits,
@@ -279,19 +289,28 @@ def _calibration_stats(pairs):
 
 def calibrate(labels):
     """labels: list of dicts with gold_answer, candidate_answer, human_label,
-    difficulty. Returns overall calibration plus two splits — by answer
-    type and by question difficulty — so a judge that is good on easy
-    numeric answers and blind on hard text ones shows up as a gap
-    instead of hiding inside the headline kappa."""
+    difficulty, category. Returns overall calibration plus three splits —
+    by answer type, by question difficulty, and by category — so a judge
+    that is good on easy numeric answers and blind on hard text ones, or
+    reliable in one category and fooled in another, shows up as a gap
+    instead of hiding inside the headline kappa. Categories with fewer
+    than CATEGORY_CALIBRATION_MIN_LABELS labels are flagged
+    `too_few_labels`: their numbers are shown, but a kappa that one
+    label can flip is not interpretable. Categories with no labels do
+    not appear here at all — that absence is the label-coverage
+    report's job (run_eval.build_label_coverage)."""
     pairs, rows = [], []
     pairs_by_type = {t: [] for t in ANSWER_TYPES}
     pairs_by_difficulty = {d: [] for d in DIFFICULTIES}
+    pairs_by_category = {}
     for item in labels:
         verdict = judge(item["gold_answer"], item["candidate_answer"])
         human = item["human_label"]
         pairs.append((human, verdict))
         pairs_by_type[answer_type(item["gold_answer"])].append((human, verdict))
         pairs_by_difficulty[item["difficulty"]].append((human, verdict))
+        pairs_by_category.setdefault(item["category"], []).append(
+            (human, verdict))
         agree = verdict == human
         rows.append({**item, "judge_label": verdict, "agree": agree})
     stats = _calibration_stats(pairs)
@@ -307,7 +326,9 @@ def calibrate(labels):
     # and blind on words must show up as a gap, not as two intervals.
     # The same holds per difficulty: the medium split is empty (no
     # label mirrors a medium question yet) and the hard split is
-    # small, so both are diagnostics, not precise estimates.
+    # small, so both are diagnostics, not precise estimates. Per
+    # category the counts are smaller still, which is why those rows
+    # carry the too_few_labels flag instead of a CI.
     return {
         **stats,
         "cohens_kappa_bootstrap_95ci": kappa_bootstrap_ci(pairs),
@@ -315,6 +336,12 @@ def calibrate(labels):
                            for t in ANSWER_TYPES},
         "by_difficulty": {d: _calibration_stats(pairs_by_difficulty[d])
                           for d in DIFFICULTIES},
+        "by_category": {
+            cat: {**_calibration_stats(cat_pairs),
+                  "too_few_labels":
+                      len(cat_pairs) < CATEGORY_CALIBRATION_MIN_LABELS}
+            for cat, cat_pairs in sorted(pairs_by_category.items())},
+        "by_category_min_labels": CATEGORY_CALIBRATION_MIN_LABELS,
         "disagreements": disagreements,
         "disagreement_patterns": {
             "total": len(disagreements),

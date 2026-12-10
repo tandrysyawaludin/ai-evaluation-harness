@@ -2719,6 +2719,51 @@ def render_report(res, failures_csv=None, repo_root=ROOT):
                      "fill it. Like the answer-type split, the per-"
                      "difficulty kappas are diagnostics, not precise "
                      "estimates — no bootstrap CI is reported per tier.")
+        by_cat = j.get("by_category")
+        if by_cat:
+            min_labels = j.get("by_category_min_labels", 5)
+            L.append("")
+            L.append("### Calibration by category\n")
+            L.append("Split by the category of the gold question each "
+                     "labelled answer mirrors. A category with fewer "
+                     f"than {min_labels} labels is flagged ⚠ too few "
+                     "labels: its agreement and kappa are shown for "
+                     "audit, but one label can flip them, so they are "
+                     "not interpretable as evidence about the judge in "
+                     "that category. Categories with no labels do not "
+                     "appear here — the label-coverage table below "
+                     "lists those.\n")
+            L.append("| Category | n | Agreement | Cohen's kappa | "
+                     "Precision | Recall | Status |")
+            L.append("|---|---|---|---|---|---|---|")
+            for cat, s in by_cat.items():
+                status = (f"⚠ too few labels (< {min_labels})"
+                          if s.get("too_few_labels") else "✓")
+                L.append(f"| {cat} | {s['n']} | {s['agreement']:.1%} | "
+                         f"{s['cohens_kappa']:.3f} | "
+                         f"{s['precision_correct']:.3f} | "
+                         f"{s['recall_correct']:.3f} | {status} |")
+            flagged = [cat for cat, s in by_cat.items()
+                       if s.get("too_few_labels")]
+            readable = [cat for cat in by_cat if cat not in flagged]
+            L.append("")
+            L.append(f"Reading: {len(flagged)} of {len(by_cat)} "
+                     "categories with labels are flagged too few to "
+                     "interpret — a kappa of 1.000 or 0.000 on fewer "
+                     f"than {min_labels} labels is a small-sample "
+                     "artefact, not a verdict on the judge there. "
+                     + (f"Only {', '.join(readable)} reach"
+                        f"{'es' if len(readable) == 1 else ''} the "
+                        f"{min_labels}-label floor, and even those rows "
+                        "are diagnostics, not precise estimates — no "
+                        "bootstrap CI is reported per category. "
+                        if readable else
+                        f"No category reaches the {min_labels}-label "
+                        "floor, so no per-category kappa here is "
+                        "interpretable yet. ")
+                     + "Growing the label set in the flagged "
+                     "categories is what turns this table from an "
+                     "audit trail into a measurement.")
     coverage = res.get("label_coverage")
     if coverage:
         L.append("## Human-label coverage by category\n")

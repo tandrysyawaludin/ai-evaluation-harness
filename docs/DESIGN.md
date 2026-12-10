@@ -104,6 +104,15 @@ instruments get calibrated before use:
   or fewer than 3. A category with no labels is one the kappa says
   nothing about — unmeasured, not good — so growing the label set
   starts there.
+- The calibration itself is also split by category (agreement and
+  kappa per category in `results.json` and the report), because a
+  judge reliable overall can still be fooled in one category. The
+  interpretability floor is stricter than the coverage threshold:
+  a category with fewer than 5 labels is flagged too few to
+  interpret, since a kappa on 1–4 labels sits at an extreme (1.000
+  or 0.000) that a single label can flip. Flagged rows stay visible
+  for audit; only categories at or above the floor are read as
+  evidence, and even those are diagnostics without a per-category CI.
 
 ## 5. Non-determinism
 

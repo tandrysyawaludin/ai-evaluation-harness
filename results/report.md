@@ -1,6 +1,6 @@
 # Evaluation Report — Brokerage Text-to-SQL Agent
 
-Provenance: gold set `data/gold.jsonl` SHA-256 `e383917514ff10694b673f614d892910917f107176e181c710611bc8b9cc8ea1` · harness commit `66b883f98daa67c91f9b3125cce8703856b586ce` — ⚠ working tree had uncommitted changes
+Provenance: gold set `data/gold.jsonl` SHA-256 `e383917514ff10694b673f614d892910917f107176e181c710611bc8b9cc8ea1` · harness commit `b0b34677af7dc96cffeb42c73bd1bbb01d247d3a` — ⚠ working tree had uncommitted changes
 
 Gold set: **65 questions** · DB seed: 42 · Runs per system: 3
 
@@ -182,7 +182,7 @@ Reading: a question degenerate under every seed needs fixing in the gold set or 
 
 | System | Mean | Mean 95% bootstrap CI | p95 |
 |---|---|---|---|
-| system_a | 0.02 ms | [0.01, 0.07] ms | 0.02 ms |
+| system_a | 0.03 ms | [0.01, 0.08] ms | 0.02 ms |
 | system_b | 0.01 ms | [0.01, 0.01] ms | 0.01 ms |
 
 The rule-based systems here answer in well under a millisecond, so these numbers are a floor, not a finding: they exist so that when an LLM-backed system is dropped into the same harness boundary, its latency cost shows up next to its accuracy gain instead of hiding behind it. A system that is 5 points more accurate but 100x slower is a different trade-off, and this table is where it becomes visible.
@@ -548,6 +548,31 @@ Split by the difficulty of the gold question each labelled answer mirrors (easy 
 | hard | 13 | 76.9% | 0.530 | 0.800 | 0.667 |
 
 Reading: the split does not show the judge degrading on hard questions — hard agreement (76.9%) is on par with easy (74.3%), and hard kappa (0.530) is even a touch above easy (0.486). The hard tier is where the text blind spot lives: 2 of its 7 human-correct answers are text answers the digit-matching judge can never mark correct, which is what holds hard recall at 0.667. The medium row is empty — no label mirrors a medium (date-range) question yet — so it says nothing about the judge and everything about label coverage; adding medium labels is the way to fill it. Like the answer-type split, the per-difficulty kappas are diagnostics, not precise estimates — no bootstrap CI is reported per tier.
+
+### Calibration by category
+
+Split by the category of the gold question each labelled answer mirrors. A category with fewer than 5 labels is flagged ⚠ too few labels: its agreement and kappa are shown for audit, but one label can flip them, so they are not interpretable as evidence about the judge in that category. Categories with no labels do not appear here — the label-coverage table below lists those.
+
+| Category | n | Agreement | Cohen's kappa | Precision | Recall | Status |
+|---|---|---|---|---|---|---|
+| avg_price_by_symbol | 3 | 66.7% | 0.400 | 0.500 | 1.000 | ⚠ too few labels (< 5) |
+| avg_quantity | 3 | 66.7% | 0.400 | 1.000 | 0.500 | ⚠ too few labels (< 5) |
+| count_by_account | 4 | 50.0% | 0.000 | 0.500 | 0.500 | ⚠ too few labels (< 5) |
+| count_by_country | 3 | 66.7% | 0.400 | 0.500 | 1.000 | ⚠ too few labels (< 5) |
+| count_by_side | 3 | 66.7% | 0.400 | 0.500 | 1.000 | ⚠ too few labels (< 5) |
+| count_by_status | 5 | 100.0% | 1.000 | 1.000 | 1.000 | ✓ |
+| count_total | 7 | 85.7% | 0.720 | 1.000 | 0.750 | ✓ |
+| distinct_count | 2 | 100.0% | 1.000 | 1.000 | 1.000 | ⚠ too few labels (< 5) |
+| max_quantity | 3 | 66.7% | 0.400 | 1.000 | 0.500 | ⚠ too few labels (< 5) |
+| sum_quantity_by_side_symbol | 2 | 100.0% | 1.000 | 1.000 | 1.000 | ⚠ too few labels (< 5) |
+| sum_quantity_by_symbol | 3 | 66.7% | 0.400 | 0.500 | 1.000 | ⚠ too few labels (< 5) |
+| sum_value_by_side | 2 | 100.0% | 1.000 | 1.000 | 1.000 | ⚠ too few labels (< 5) |
+| sum_value_by_symbol | 3 | 66.7% | 0.400 | 1.000 | 0.500 | ⚠ too few labels (< 5) |
+| top_account_by_orders | 3 | 100.0% | 1.000 | 1.000 | 1.000 | ⚠ too few labels (< 5) |
+| top_symbol_by_value | 1 | 0.0% | 0.000 | 0.000 | 0.000 | ⚠ too few labels (< 5) |
+| top_symbol_by_volume | 1 | 0.0% | 0.000 | 0.000 | 0.000 | ⚠ too few labels (< 5) |
+
+Reading: 14 of 16 categories with labels are flagged too few to interpret — a kappa of 1.000 or 0.000 on fewer than 5 labels is a small-sample artefact, not a verdict on the judge there. Only count_by_status, count_total reach the 5-label floor, and even those rows are diagnostics, not precise estimates — no bootstrap CI is reported per category. Growing the label set in the flagged categories is what turns this table from an audit trail into a measurement.
 ## Human-label coverage by category
 
 The judge is calibrated on the human labels, so a category with no labels is a category the calibration says nothing about: the kappa above is unmeasured there, not good. Each label carries the category of the gold question its gold answer mirrors, so this table counts, per category, how many labels mirror its questions. "Labels per gold question" is labels divided by gold questions — a mirrored gold answer usually carries two labels (one correct, one incorrect candidate), so a fully labelled category scores around 2.00 and a share above 1 is normal, not an error. A category with no labels, or fewer than 3, is where growing the label set should start.

@@ -98,7 +98,7 @@ commit with tests passing and the regression gate green.
 - [x] Gold-answer degeneracy audit: flag empty, all-null and zero-only
       gold results under each DB seed, so weakly discriminating
       questions are visible, in results.json and the report, with tests
-- [ ] Judge calibration by category: agreement and Cohen's kappa per
+- [x] Judge calibration by category: agreement and Cohen's kappa per
       category where human labels exist, flagging categories with too
       few labels to interpret, in results.json and the report, with tests
 - [ ] Latency tail profile: p99, maximum and the slowest questions per
