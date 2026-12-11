@@ -174,6 +174,22 @@ def categorise_error(conn, candidate_sql, gold_sql):
     return _classify_wrong_result(candidate_sql, gold_sql)
 
 
+def slowest_questions(records, limit=5):
+    """The `limit` slowest questions in `records`, slowest first.
+
+    Ties break on question id so the list is deterministic. Each entry
+    carries the id, category and difficulty alongside the latency, so
+    the tail can be read as "which questions are slow" without joining
+    back to the full records.
+    """
+    ordered = sorted(records,
+                     key=lambda r: (-r["latency_ms"], r["id"]))
+    return [{"id": r["id"], "category": r["category"],
+             "difficulty": r["difficulty"],
+             "latency_ms": r["latency_ms"]}
+            for r in ordered[:limit]]
+
+
 def evaluate_system(conn, system_fn, gold_items):
     """Run one system over the gold set. Returns per-item records + summary.
 
@@ -181,7 +197,8 @@ def evaluate_system(conn, system_fn, gold_items):
     function for that question (generation time, not SQL execution time).
     Generation is what an LLM-backed system would spend its budget on, so
     it is the latency that matters when comparing candidate systems; the
-    summary reports its mean and p95, plus a bootstrap 95% CI for the mean.
+    summary reports its mean, p95, p99 and maximum, a bootstrap 95% CI
+    for the mean, and the slowest questions behind the tail.
     """
     records = []
     for item in gold_items:
@@ -205,5 +222,8 @@ def evaluate_system(conn, system_fn, gold_items):
         "n": n,
         "execution_accuracy": correct / n if n else 0.0,
         "exact_match_rate": (sum(r["exact_match"] for r in records) / n) if n else 0.0,
-        "latency": latency_summary([r["latency_ms"] for r in records]),
+        "latency": {
+            **latency_summary([r["latency_ms"] for r in records]),
+            "slowest_questions": slowest_questions(records),
+        },
     }

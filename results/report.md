@@ -1,6 +1,6 @@
 # Evaluation Report — Brokerage Text-to-SQL Agent
 
-Provenance: gold set `data/gold.jsonl` SHA-256 `e383917514ff10694b673f614d892910917f107176e181c710611bc8b9cc8ea1` · harness commit `b0b34677af7dc96cffeb42c73bd1bbb01d247d3a` — ⚠ working tree had uncommitted changes
+Provenance: gold set `data/gold.jsonl` SHA-256 `e383917514ff10694b673f614d892910917f107176e181c710611bc8b9cc8ea1` · harness commit `cf910cf965de6f372422082985aabdac61bf610f` — ⚠ working tree had uncommitted changes
 
 Gold set: **65 questions** · DB seed: 42 · Runs per system: 3
 
@@ -180,10 +180,15 @@ Reading: a question degenerate under every seed needs fixing in the gold set or 
 
 ## Latency (per-question generation time, first pass)
 
-| System | Mean | Mean 95% bootstrap CI | p95 |
-|---|---|---|---|
-| system_a | 0.03 ms | [0.01, 0.08] ms | 0.02 ms |
-| system_b | 0.01 ms | [0.01, 0.01] ms | 0.01 ms |
+| System | Mean | Mean 95% bootstrap CI | p95 | p99 | Max |
+|---|---|---|---|---|---|
+| system_a | 0.02 ms | [0.01, 0.07] ms | 0.02 ms | 1.02 ms | 1.02 ms |
+| system_b | 0.01 ms | [0.01, 0.01] ms | 0.02 ms | 0.04 ms | 0.04 ms |
+
+The p99 and maximum are the tail profile: p95 covers the slowest 5% of questions, p99 the slowest 1%, and the maximum is the single slowest question, so a good mean cannot hide a bad tail. The slowest questions behind each tail:
+
+- system_a slowest: q001 (count_total, easy, 1.02 ms), q025 (avg_price_by_symbol, easy, 0.02 ms), q002 (count_total, easy, 0.02 ms), q064 (count_by_date_range, hard, 0.02 ms), q006 (count_by_side, easy, 0.02 ms).
+- system_b slowest: q001 (count_total, easy, 0.04 ms), q053 (sum_quantity_filled_by_symbol, hard, 0.04 ms), q043 (sum_value_by_side, easy, 0.02 ms), q002 (count_total, easy, 0.02 ms), q005 (count_by_side, easy, 0.01 ms).
 
 The rule-based systems here answer in well under a millisecond, so these numbers are a floor, not a finding: they exist so that when an LLM-backed system is dropped into the same harness boundary, its latency cost shows up next to its accuracy gain instead of hiding behind it. A system that is 5 points more accurate but 100x slower is a different trade-off, and this table is where it becomes visible.
 

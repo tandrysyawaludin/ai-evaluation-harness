@@ -93,23 +93,26 @@ def percentile(values, q):
 
 
 def latency_summary(latencies_ms):
-    """Mean and p95 of per-question latencies, in milliseconds, plus a
-    percentile bootstrap 95% CI for the mean.
+    """Mean, p95, p99 and maximum of per-question latencies, in
+    milliseconds, plus a percentile bootstrap 95% CI for the mean.
 
-    p95 (not max) is the tail statistic: a single slow question should not
-    dominate the headline number, but the slowest 5% still get reported.
+    The tail statistics sit next to the mean on purpose: p95 covers the
+    slowest 5% of questions, p99 the slowest 1%, and the maximum is the
+    single slowest question, so a good mean cannot hide a bad tail.
     The CI is the uncertainty on the mean: it resamples the per-question
     latencies with the same deterministic seed as the other bootstrap
     CIs, so repeated runs reproduce it. A mean whose interval is wide —
     a handful of very slow questions among fast ones — is a mean driven
-    by its tail, and the p95 next to it says which questions do it.
+    by its tail, and the p95/p99/max next to it say how bad that tail is.
     """
     if not latencies_ms:
-        return {"mean_ms": 0.0, "p95_ms": 0.0,
-                "mean_bootstrap_95ci": (0.0, 0.0)}
+        return {"mean_ms": 0.0, "p95_ms": 0.0, "p99_ms": 0.0,
+                "max_ms": 0.0, "mean_bootstrap_95ci": (0.0, 0.0)}
     return {
         "mean_ms": sum(latencies_ms) / len(latencies_ms),
         "p95_ms": percentile(latencies_ms, 95),
+        "p99_ms": percentile(latencies_ms, 99),
+        "max_ms": max(latencies_ms),
         "mean_bootstrap_95ci": bootstrap_ci(latencies_ms),
     }
 

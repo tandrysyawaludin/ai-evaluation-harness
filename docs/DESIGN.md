@@ -66,8 +66,10 @@ Principles:
   rounding differences.
 - **Latency.** Every question records the time spent inside the system
   function (generation time, not SQL execution time); the harness reports
-  mean and p95 per system, in the console output, `results.json`, and the
-  report. Accuracy without latency hides the cost of an improvement.
+  mean, p95, p99 and maximum per system, plus the slowest questions
+  behind the tail, in the console output, `results.json`, and the
+  report. Accuracy without latency hides the cost of an improvement,
+  and a mean without its tail hides the slowest questions.
 
 ## 3. Statistics: evals are experiments
 

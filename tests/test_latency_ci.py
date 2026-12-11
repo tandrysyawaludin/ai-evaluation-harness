@@ -30,7 +30,8 @@ class TestLatencySummaryCI(unittest.TestCase):
 
     def test_empty_latencies_have_degenerate_ci(self):
         self.assertEqual(latency_summary([]),
-                         {"mean_ms": 0.0, "p95_ms": 0.0,
+                         {"mean_ms": 0.0, "p95_ms": 0.0, "p99_ms": 0.0,
+                          "max_ms": 0.0,
                           "mean_bootstrap_95ci": (0.0, 0.0)})
 
     def test_constant_latencies_collapse_ci(self):
@@ -83,15 +84,16 @@ class TestRunLatencyCI(unittest.TestCase):
     def test_report_renders_latency_ci_column(self):
         report = render_report(self.res)
         self.assertIn("## Latency", report)
-        self.assertIn("| System | Mean | Mean 95% bootstrap CI | p95 |",
-                      report)
+        self.assertIn("| System | Mean | Mean 95% bootstrap CI | p95 | "
+                      "p99 | Max |", report)
         for name in ("system_a", "system_b"):
             lat = self.res["systems"][name]["latency"]
             ci = lat["mean_bootstrap_95ci"]
             self.assertIn(
                 f"| {name} | {lat['mean_ms']:.2f} ms | "
                 f"[{ci[0]:.2f}, {ci[1]:.2f}] ms | "
-                f"{lat['p95_ms']:.2f} ms |", report)
+                f"{lat['p95_ms']:.2f} ms | {lat['p99_ms']:.2f} ms | "
+                f"{lat['max_ms']:.2f} ms |", report)
         self.assertIn("bootstrap CI is the uncertainty on the mean",
                       report)
 

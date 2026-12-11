@@ -101,7 +101,7 @@ commit with tests passing and the regression gate green.
 - [x] Judge calibration by category: agreement and Cohen's kappa per
       category where human labels exist, flagging categories with too
       few labels to interpret, in results.json and the report, with tests
-- [ ] Latency tail profile: p99, maximum and the slowest questions per
+- [x] Latency tail profile: p99, maximum and the slowest questions per
       system, so a good mean cannot hide a bad tail, in results.json
       and the report, with tests
 - [ ] Category concentration profile: largest category share, Shannon

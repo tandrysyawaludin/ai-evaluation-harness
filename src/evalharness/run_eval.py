@@ -1735,6 +1735,14 @@ def _bootstrap_cell_ms(ci):
     return f"[{ci[0]:.2f}, {ci[1]:.2f}] ms"
 
 
+def _ms_cell(value):
+    """Render a latency in milliseconds; "—" when a results file predates
+    the latency tail profile, so old results still render."""
+    if value is None:
+        return "—"
+    return f"{value:.2f} ms"
+
+
 def render_report(res, failures_csv=None, repo_root=ROOT):
     a, b = res["systems"]["system_a"], res["systems"]["system_b"]
     cmp_ = res["comparison"]
@@ -1982,13 +1990,32 @@ def render_report(res, failures_csv=None, repo_root=ROOT):
                      "carries information a candidate must reproduce.")
         L.append("")
     L.append("## Latency (per-question generation time, first pass)\n")
-    L.append("| System | Mean | Mean 95% bootstrap CI | p95 |")
-    L.append("|---|---|---|---|")
+    L.append("| System | Mean | Mean 95% bootstrap CI | p95 | p99 | Max |")
+    L.append("|---|---|---|---|---|---|")
     for name, s in (("system_a", a), ("system_b", b)):
         lat = s["latency"]
         L.append(f"| {name} | {lat['mean_ms']:.2f} ms | "
                  f"{_bootstrap_cell_ms(lat.get('mean_bootstrap_95ci'))} | "
-                 f"{lat['p95_ms']:.2f} ms |")
+                 f"{lat['p95_ms']:.2f} ms | "
+                 f"{_ms_cell(lat.get('p99_ms'))} | "
+                 f"{_ms_cell(lat.get('max_ms'))} |")
+    L.append("")
+    L.append("The p99 and maximum are the tail profile: p95 covers the "
+             "slowest 5% of questions, p99 the slowest 1%, and the maximum "
+             "is the single slowest question, so a good mean cannot hide a "
+             "bad tail. The slowest questions behind each tail:")
+    L.append("")
+    for name, s in (("system_a", a), ("system_b", b)):
+        slowest = s["latency"].get("slowest_questions")
+        if slowest is None:
+            continue
+        if not slowest:
+            L.append(f"- {name}: no questions timed.")
+            continue
+        listed = ", ".join(
+            f"{q['id']} ({q['category']}, {q['difficulty']}, "
+            f"{q['latency_ms']:.2f} ms)" for q in slowest)
+        L.append(f"- {name} slowest: {listed}.")
     L.append("")
     L.append("The rule-based systems here answer in well under a millisecond, so "
              "these numbers are a floor, not a finding: they exist so that when an "
@@ -2878,7 +2905,8 @@ def main():
               f"pass-consistency {s['pass_consistency_mean']:.3f}, "
               f"latency mean {lat['mean_ms']:.2f} ms "
               f"(95% CI [{ci[0]:.2f}, {ci[1]:.2f}] ms) / "
-              f"p95 {lat['p95_ms']:.2f} ms")
+              f"p95 {lat['p95_ms']:.2f} ms / p99 {lat['p99_ms']:.2f} ms / "
+              f"max {lat['max_ms']:.2f} ms")
     mc = res["comparison"]["mcnemar"]
     print(f"McNemar: b={mc['b']} c={mc['c']} p={mc['p_value']:.4g}")
     strat = res.get("stratified_accuracy")
