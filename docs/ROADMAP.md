@@ -104,7 +104,7 @@ commit with tests passing and the regression gate green.
 - [x] Latency tail profile: p99, maximum and the slowest questions per
       system, so a good mean cannot hide a bad tail, in results.json
       and the report, with tests
-- [ ] Category concentration profile: largest category share, Shannon
+- [x] Category concentration profile: largest category share, Shannon
       entropy and effective number of categories, flagging a gold set
       dominated by one category, in results.json and the report, with
       tests

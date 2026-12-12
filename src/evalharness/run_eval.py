@@ -871,6 +871,62 @@ def build_coverage_matrix(gold, thin_threshold=3):
     }
 
 
+def build_category_concentration(gold, dominance_threshold=0.25):
+    """How concentrated the gold set is in its largest categories.
+
+    Per-category accuracy only stratifies the headline if no one
+    category carries it: a gold set that is half one category mostly
+    measures that category, whatever the category count says. This
+    profile makes the weighting explicit — each category's share of
+    the questions, the largest share, and the Shannon entropy of the
+    share distribution in bits. The effective number of categories,
+    2 ** entropy, translates entropy back into category units: it
+    equals the category count for a perfectly even set and falls
+    toward 1 as one category takes over, so "20 categories, effective
+    14.5" says the set behaves like fourteen-odd evenly sized ones.
+    Normalised entropy divides by log2(category_count), the entropy
+    of that even set, giving 1.0 for even and 0.0 for a single
+    category. A set whose largest category exceeds
+    `dominance_threshold` of all questions is flagged dominated.
+
+    Categories sort by count descending, then name, so ties are
+    stable. An empty gold set has no largest category and zero
+    entropy / effective categories rather than a division by zero.
+    Under `--category` the profile describes the filtered subset
+    actually run, which is the weighting behind that run's headline.
+    """
+    counts = Counter(item["category"] for item in gold)
+    total = len(gold)
+    categories = {}
+    for cat in sorted(counts, key=lambda c: (-counts[c], c)):
+        categories[cat] = {
+            "count": counts[cat],
+            "share": counts[cat] / total if total else 0.0,
+        }
+    largest_count = max(counts.values()) if counts else 0
+    largest_categories = [cat for cat in categories
+                          if counts[cat] == largest_count] if counts else []
+    largest_share = largest_count / total if total else 0.0
+    entropy = -sum(v["share"] * math.log2(v["share"])
+                   for v in categories.values() if v["share"] > 0)
+    max_entropy = math.log2(len(counts)) if len(counts) > 1 else 0.0
+    return {
+        "dominance_threshold": dominance_threshold,
+        "total_questions": total,
+        "category_count": len(counts),
+        "categories": categories,
+        "largest_category": largest_categories[0] if largest_categories else None,
+        "largest_categories": largest_categories,
+        "largest_count": largest_count,
+        "largest_share": largest_share,
+        "shannon_entropy_bits": entropy,
+        "max_entropy_bits": max_entropy,
+        "normalised_entropy": entropy / max_entropy if max_entropy else 0.0,
+        "effective_number_of_categories": 2 ** entropy if counts else 0.0,
+        "dominated": largest_share > dominance_threshold,
+    }
+
+
 def build_label_coverage(gold, labels, thin_threshold=3):
     """Per-category human-label coverage of the gold set.
 
@@ -1618,6 +1674,7 @@ def _run_single_seed(runs, seed, gold, calibrate_judge=True):
             gold, per_question_correct["system_a"],
             per_question_correct["system_b"], runs),
         "coverage_matrix": build_coverage_matrix(gold),
+        "category_concentration": build_category_concentration(gold),
         "gold_duplicates": build_gold_duplicates(gold),
         "gold_complexity": build_gold_complexity(gold),
         "gold_degeneracy": build_gold_degeneracy(conn, gold, seed=seed),
@@ -2297,6 +2354,59 @@ def render_report(res, failures_csv=None, repo_root=ROOT):
             L.append("Thin cells: " + ", ".join(
                 f"{c['category']} / {c['difficulty']} ({c['count']})"
                 for c in matrix["thin_cells"]) + ".")
+        L.append("")
+    concentration = res.get("category_concentration")
+    if concentration:
+        L.append("## Category concentration profile\n")
+        L.append("Per-category accuracy only stratifies the headline if "
+                 "no one category carries it. This profile weights the "
+                 "categories by their share of the gold set: the largest "
+                 "share, the Shannon entropy of the shares, and the "
+                 "effective number of categories (2 ** entropy) — the "
+                 "number of evenly sized categories this set behaves "
+                 "like. A largest share above "
+                 f"{concentration['dominance_threshold']:.0%} is flagged "
+                 "**dominated**: the headline then mostly measures that "
+                 "one category, however many categories exist.\n")
+        if concentration["total_questions"] == 0:
+            L.append("No gold questions — there is nothing to "
+                     "concentrate.")
+        else:
+            L.append("| Category | n | Share |")
+            L.append("|---|---|---|")
+            for cat, v in concentration["categories"].items():
+                flag = (" ⚠ largest"
+                        if cat in concentration["largest_categories"]
+                        else "")
+                L.append(f"| {cat} | {v['count']} | "
+                         f"{v['share']:.1%}{flag} |")
+            L.append("")
+            L.append(f"Largest category: "
+                     f"{', '.join(concentration['largest_categories'])} "
+                     f"with {concentration['largest_count']} of "
+                     f"{concentration['total_questions']} questions "
+                     f"({concentration['largest_share']:.1%}). "
+                     f"Shannon entropy "
+                     f"{concentration['shannon_entropy_bits']:.2f} bits "
+                     f"of a maximum "
+                     f"{concentration['max_entropy_bits']:.2f} bits for "
+                     f"{concentration['category_count']} categories "
+                     f"(normalised "
+                     f"{concentration['normalised_entropy']:.2f}); "
+                     f"effective number of categories "
+                     f"{concentration['effective_number_of_categories']:.1f}.")
+            verdict = (
+                f"dominated — the largest category exceeds "
+                f"{concentration['dominance_threshold']:.0%} of the gold "
+                f"set, so the headline accuracy mostly measures it; "
+                f"growing the other categories is what would change "
+                f"that"
+                if concentration["dominated"] else
+                f"not dominated — no category exceeds "
+                f"{concentration['dominance_threshold']:.0%} of the gold "
+                f"set, so the headline is not carried by one category "
+                f"by volume alone")
+            L.append(f"Verdict: the gold set is **{verdict}**.")
         L.append("")
     complexity = res.get("gold_complexity")
     if complexity:

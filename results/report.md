@@ -1,6 +1,6 @@
 # Evaluation Report — Brokerage Text-to-SQL Agent
 
-Provenance: gold set `data/gold.jsonl` SHA-256 `e383917514ff10694b673f614d892910917f107176e181c710611bc8b9cc8ea1` · harness commit `cf910cf965de6f372422082985aabdac61bf610f` — ⚠ working tree had uncommitted changes
+Provenance: gold set `data/gold.jsonl` SHA-256 `e383917514ff10694b673f614d892910917f107176e181c710611bc8b9cc8ea1` · harness commit `a119a4cc87cdb98c8b6a1cd36bdce97864c2a7bd` — ⚠ working tree had uncommitted changes
 
 Gold set: **65 questions** · DB seed: 42 · Runs per system: 3
 
@@ -182,13 +182,13 @@ Reading: a question degenerate under every seed needs fixing in the gold set or 
 
 | System | Mean | Mean 95% bootstrap CI | p95 | p99 | Max |
 |---|---|---|---|---|---|
-| system_a | 0.02 ms | [0.01, 0.07] ms | 0.02 ms | 1.02 ms | 1.02 ms |
-| system_b | 0.01 ms | [0.01, 0.01] ms | 0.02 ms | 0.04 ms | 0.04 ms |
+| system_a | 0.02 ms | [0.01, 0.06] ms | 0.01 ms | 0.93 ms | 0.93 ms |
+| system_b | 0.01 ms | [0.01, 0.01] ms | 0.01 ms | 0.04 ms | 0.04 ms |
 
 The p99 and maximum are the tail profile: p95 covers the slowest 5% of questions, p99 the slowest 1%, and the maximum is the single slowest question, so a good mean cannot hide a bad tail. The slowest questions behind each tail:
 
-- system_a slowest: q001 (count_total, easy, 1.02 ms), q025 (avg_price_by_symbol, easy, 0.02 ms), q002 (count_total, easy, 0.02 ms), q064 (count_by_date_range, hard, 0.02 ms), q006 (count_by_side, easy, 0.02 ms).
-- system_b slowest: q001 (count_total, easy, 0.04 ms), q053 (sum_quantity_filled_by_symbol, hard, 0.04 ms), q043 (sum_value_by_side, easy, 0.02 ms), q002 (count_total, easy, 0.02 ms), q005 (count_by_side, easy, 0.01 ms).
+- system_a slowest: q001 (count_total, easy, 0.93 ms), q002 (count_total, easy, 0.02 ms), q006 (count_by_side, easy, 0.02 ms), q014 (sum_quantity_by_symbol, easy, 0.01 ms), q005 (count_by_side, easy, 0.01 ms).
+- system_b slowest: q001 (count_total, easy, 0.04 ms), q002 (count_total, easy, 0.02 ms), q005 (count_by_side, easy, 0.01 ms), q004 (count_total, easy, 0.01 ms), q014 (sum_quantity_by_symbol, easy, 0.01 ms).
 
 The rule-based systems here answer in well under a millisecond, so these numbers are a floor, not a finding: they exist so that when an LLM-backed system is dropped into the same harness boundary, its latency cost shows up next to its accuracy gain instead of hiding behind it. A system that is 5 points more accurate but 100x slower is a different trade-off, and this table is where it becomes visible.
 
@@ -333,6 +333,36 @@ Every category × difficulty cell should hold enough questions for its per-categ
 Coverage: 11 of 60 cells have at least 3 questions, 11 thin, 38 empty.
 Empty cells: avg_price_by_symbol / medium, avg_price_by_symbol / hard, avg_quantity / medium, avg_quantity / hard, avg_quantity_by_side / medium, avg_quantity_by_side / hard, count_by_account / medium, count_by_account / hard, count_by_country / easy, count_by_country / medium, count_by_side / medium, count_by_side / hard, count_by_status / medium, count_by_status / hard, count_total / medium, count_total / hard, distinct_count / medium, distinct_count / hard, max_quantity / medium, max_quantity / hard, sum_quantity_by_side_symbol / easy, sum_quantity_by_side_symbol / medium, sum_quantity_by_symbol / medium, sum_quantity_by_symbol / hard, sum_quantity_filled_by_symbol / easy, sum_quantity_filled_by_symbol / medium, sum_value_by_country / easy, sum_value_by_country / medium, sum_value_by_side / medium, sum_value_by_side / hard, sum_value_by_symbol / easy, sum_value_by_symbol / medium, top_account_by_orders / easy, top_account_by_orders / medium, top_symbol_by_value / easy, top_symbol_by_value / medium, top_symbol_by_volume / easy, top_symbol_by_volume / medium.
 Thin cells: avg_quantity / easy (1), avg_quantity_by_side / easy (2), count_by_date_range / hard (2), count_by_side / easy (2), distinct_count / easy (2), max_quantity / easy (1), sum_value_by_country / hard (2), sum_value_by_side / easy (2), top_account_by_orders / hard (1), top_symbol_by_value / hard (1), top_symbol_by_volume / hard (1).
+
+## Category concentration profile
+
+Per-category accuracy only stratifies the headline if no one category carries it. This profile weights the categories by their share of the gold set: the largest share, the Shannon entropy of the shares, and the effective number of categories (2 ** entropy) — the number of evenly sized categories this set behaves like. A largest share above 25% is flagged **dominated**: the headline then mostly measures that one category, however many categories exist.
+
+| Category | n | Share |
+|---|---|---|
+| count_by_date_range | 10 | 15.4% ⚠ largest |
+| sum_quantity_by_side_symbol | 6 | 9.2% |
+| avg_price_by_symbol | 5 | 7.7% |
+| count_by_account | 5 | 7.7% |
+| sum_quantity_by_symbol | 5 | 7.7% |
+| sum_value_by_symbol | 5 | 7.7% |
+| count_by_country | 4 | 6.2% |
+| count_total | 4 | 6.2% |
+| count_by_status | 3 | 4.6% |
+| sum_quantity_filled_by_symbol | 3 | 4.6% |
+| avg_quantity_by_side | 2 | 3.1% |
+| count_by_side | 2 | 3.1% |
+| distinct_count | 2 | 3.1% |
+| sum_value_by_country | 2 | 3.1% |
+| sum_value_by_side | 2 | 3.1% |
+| avg_quantity | 1 | 1.5% |
+| max_quantity | 1 | 1.5% |
+| top_account_by_orders | 1 | 1.5% |
+| top_symbol_by_value | 1 | 1.5% |
+| top_symbol_by_volume | 1 | 1.5% |
+
+Largest category: count_by_date_range with 10 of 65 questions (15.4%). Shannon entropy 4.01 bits of a maximum 4.32 bits for 20 categories (normalised 0.93); effective number of categories 16.1.
+Verdict: the gold set is **not dominated — no category exceeds 25% of the gold set, so the headline is not carried by one category by volume alone**.
 
 ## Gold SQL complexity profile
 

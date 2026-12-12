@@ -19,6 +19,12 @@ Principles:
   against data over questions graded by taste.
 - **Stratified, not just large.** Report accuracy per category; an aggregate
   can hide a system that is perfect on counts and broken on filters.
+  Stratification only helps if no one category carries the set by
+  volume, so the report also profiles category concentration: the
+  largest category's share, the Shannon entropy of the shares, and
+  the effective number of categories (2 ** entropy) the set behaves
+  like, flagging a set whose largest category exceeds a quarter of
+  all questions as dominated.
 - **Frozen for comparisons.** A/B numbers are only comparable on the same
   gold-set version and the same database seed.
 
