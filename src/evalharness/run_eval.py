@@ -1088,6 +1088,151 @@ def build_gold_complexity(gold):
             "overall": overall}
 
 
+# The SQL constructs a text-to-SQL gold set is expected to exercise.
+# A construct no gold query uses is a capability the headline accuracy
+# says nothing about — a system can score perfectly here and still be
+# unable to write a HAVING clause. Patterns match against SQL with
+# string literals, quoted identifiers and comments blanked out (see
+# `_blank_sql_literals`), so a status value of 'group by' or a column
+# named "order" cannot register as a clause.
+SQL_CONSTRUCTS = (
+    ("where_clause", "WHERE clause", r"\bwhere\b"),
+    ("join", "JOIN", r"\bjoin\b"),
+    ("aggregate_function", "aggregate function",
+     r"\b(?:count|sum|avg|min|max)\s*\("),
+    ("distinct", "DISTINCT", r"\bdistinct\b"),
+    ("group_by", "GROUP BY", r"\bgroup\s+by\b"),
+    ("having", "HAVING", r"\bhaving\b"),
+    ("order_by", "ORDER BY", r"\border\s+by\b"),
+    ("limit", "LIMIT", r"\blimit\b"),
+    ("between", "BETWEEN", r"\bbetween\b"),
+    ("in_list", "IN list", r"\bin\s*\("),
+    ("like", "LIKE", r"\blike\b"),
+    ("is_null", "IS NULL", r"\bis\s+(?:not\s+)?null\b"),
+    ("case_expression", "CASE expression", r"\bcase\b"),
+    ("subquery", "subquery", r"\(\s*select\b"),
+    ("union", "UNION", r"\bunion\b"),
+)
+
+
+def _blank_sql_literals(sql):
+    """SQL with literals, quoted identifiers and comments blanked.
+
+    Single-quoted strings (with '' as an escaped quote), double-quoted
+    / backtick / bracketed identifiers, and -- / /* */ comments are
+    replaced by spaces, leaving only the statement's own keywords and
+    punctuation for construct detection to match against.
+    """
+    s = sql or ""
+    out = []
+    i, n = 0, len(s)
+    while i < n:
+        ch = s[i]
+        if ch in "'\"`":
+            j = i + 1
+            while j < n:
+                if s[j] == ch:
+                    if ch == "'" and j + 1 < n and s[j + 1] == "'":
+                        j += 2
+                        continue
+                    j += 1
+                    break
+                j += 1
+            out.append(" ")
+            i = j
+        elif ch == "[":
+            j = s.find("]", i + 1)
+            out.append(" ")
+            i = n if j == -1 else j + 1
+        elif s.startswith("--", i):
+            j = s.find("\n", i)
+            out.append(" ")
+            i = n if j == -1 else j
+        elif s.startswith("/*", i):
+            j = s.find("*/", i + 2)
+            out.append(" ")
+            i = n if j == -1 else j + 2
+        else:
+            out.append(ch)
+            i += 1
+    return "".join(out)
+
+
+def detect_sql_constructs(sql):
+    """Keys of the SQL_CONSTRUCTS present in one statement, in the
+    defined order. `IN (SELECT ...)` registers as both an IN list and
+    a subquery: both capabilities are exercised by that one query."""
+    blanked = _blank_sql_literals(sql)
+    return [key for key, _label, pattern in SQL_CONSTRUCTS
+            if re.search(pattern, blanked, re.IGNORECASE)]
+
+
+def build_gold_construct_coverage(gold, thin_threshold=3):
+    """Which SQL constructs the gold set exercises, and which it never
+    touches.
+
+    Category and difficulty coverage say how the questions are
+    distributed; they do not say what SQL a system must be able to
+    write to answer them. A gold set with no HAVING, subquery or CASE
+    anywhere measures none of those capabilities, however balanced its
+    categories look. Each construct in SQL_CONSTRUCTS is counted over
+    the gold SQL: absent (no question uses it — the capability is
+    unmeasured), thin (fewer than `thin_threshold` questions — a
+    per-construct reading would rest on too little), or covered.
+    Constructs sort by count descending, then key, so the unmeasured
+    ones sink to the bottom of the table where the verdict names
+    them. The per-question construct list is kept so any count can be
+    audited back to the questions behind it. Under `--category` the
+    profile describes the filtered subset actually run.
+    """
+    questions = []
+    counts = Counter()
+    categories = {key: set() for key, _label, _p in SQL_CONSTRUCTS}
+    for item in gold:
+        constructs = detect_sql_constructs(item.get("gold_sql", ""))
+        questions.append({
+            "id": item["id"],
+            "category": item["category"],
+            "difficulty": item.get("difficulty"),
+            "constructs": constructs,
+        })
+        for key in constructs:
+            counts[key] += 1
+            categories[key].add(item["category"])
+    total = len(gold)
+    constructs = {}
+    for key, label, _pattern in sorted(
+            SQL_CONSTRUCTS, key=lambda c: (-counts[c[0]], c[0])):
+        count = counts[key]
+        if count == 0:
+            status = "absent"
+        elif count < thin_threshold:
+            status = "thin"
+        else:
+            status = "covered"
+        constructs[key] = {
+            "label": label,
+            "count": count,
+            "share": count / total if total else 0.0,
+            "categories": sorted(categories[key]),
+            "status": status,
+        }
+    return {
+        "thin_threshold": thin_threshold,
+        "total_questions": total,
+        "construct_count": len(SQL_CONSTRUCTS),
+        "covered_count": sum(1 for v in constructs.values()
+                             if v["status"] == "covered"),
+        "absent_constructs": [key for key, v in constructs.items()
+                              if v["status"] == "absent"],
+        "thin_constructs": [{"construct": key, "count": v["count"]}
+                            for key, v in constructs.items()
+                            if v["status"] == "thin"],
+        "constructs": constructs,
+        "questions": questions,
+    }
+
+
 def build_gold_duplicates(gold):
     """Groups of gold questions that measure the same thing twice.
 
@@ -1677,6 +1822,7 @@ def _run_single_seed(runs, seed, gold, calibrate_judge=True):
         "category_concentration": build_category_concentration(gold),
         "gold_duplicates": build_gold_duplicates(gold),
         "gold_complexity": build_gold_complexity(gold),
+        "gold_construct_coverage": build_gold_construct_coverage(gold),
         "gold_degeneracy": build_gold_degeneracy(conn, gold, seed=seed),
         "split_half": build_split_half(
             gold, per_system["system_a"]["records"],
@@ -2441,6 +2587,48 @@ def render_report(res, failures_csv=None, repo_root=ROOT):
                 f"{q['id']} ({q['category']}, {q['joins']} join(s), "
                 f"{q['filters']} filter(s), {q['aggregates']} aggregate(s))"
                 for q in most) + ".")
+        L.append("")
+    constructs = res.get("gold_construct_coverage")
+    if constructs:
+        L.append("## Gold SQL construct coverage\\n")
+        L.append("Category balance does not say what SQL a system must "
+                 "be able to write. This profile counts, over the gold "
+                 "SQL, how many questions exercise each construct: "
+                 "**absent** means no gold query uses it, so the "
+                 "headline accuracy measures nothing about that "
+                 "capability; **thin** (fewer than "
+                 f"{constructs['thin_threshold']} questions) means a "
+                 "reading on it would rest on too little. Growing the "
+                 "gold set should start with the absent constructs.\\n")
+        if constructs["total_questions"] == 0:
+            L.append("No gold questions — no construct is exercised.")
+        else:
+            L.append("| Construct | Questions | Share | Categories | Status |")
+            L.append("|---|---|---|---|---|")
+            for v in constructs["constructs"].values():
+                flag = " ⚠" if v["status"] != "covered" else ""
+                L.append(f"| {v['label']} | {v['count']} | "
+                         f"{v['share']:.1%} | {len(v['categories'])} | "
+                         f"{v['status']}{flag} |")
+            L.append("")
+            absent = [constructs["constructs"][key]["label"]
+                      for key in constructs["absent_constructs"]]
+            thin = [f"{constructs['constructs'][t['construct']]['label']} "
+                    f"({t['count']})"
+                    for t in constructs["thin_constructs"]]
+            L.append(f"{constructs['covered_count']} of "
+                     f"{constructs['construct_count']} constructs are "
+                     f"covered by at least "
+                     f"{constructs['thin_threshold']} of the "
+                     f"{constructs['total_questions']} gold questions.")
+            if absent:
+                L.append("Absent — unmeasured by this gold set: "
+                         + ", ".join(absent) + ".")
+            if thin:
+                L.append("Thin: " + ", ".join(thin) + ".")
+            if not absent and not thin:
+                L.append("Every construct is exercised — no SQL "
+                         "capability in the list is unmeasured.")
         L.append("")
     dups = res.get("gold_duplicates")
     if dups:

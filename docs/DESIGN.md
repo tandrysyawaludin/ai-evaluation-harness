@@ -24,7 +24,12 @@ Principles:
   largest category's share, the Shannon entropy of the shares, and
   the effective number of categories (2 ** entropy) the set behaves
   like, flagging a set whose largest category exceeds a quarter of
-  all questions as dominated.
+  all questions as dominated. Balance still does not say what SQL a
+  system must write, so the report also profiles construct coverage
+  over the gold SQL — WHERE, JOIN, GROUP BY, HAVING, subqueries, CASE
+  and the rest — flagging constructs no gold query exercises as
+  absent: those capabilities are unmeasured by the headline, however
+  balanced the categories look.
 - **Frozen for comparisons.** A/B numbers are only comparable on the same
   gold-set version and the same database seed.
 

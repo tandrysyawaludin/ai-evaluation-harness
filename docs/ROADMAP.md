@@ -108,6 +108,27 @@ commit with tests passing and the regression gate green.
       entropy and effective number of categories, flagging a gold set
       dominated by one category, in results.json and the report, with
       tests
+- [x] Gold SQL construct coverage: which SQL constructs (GROUP BY /
+      HAVING / subquery / CASE / IN / LIKE / IS NULL / UNION and the
+      rest) the gold SQL actually exercises, flagging absent and thin
+      (< 3 questions) constructs the headline cannot measure, in
+      results.json and the report, with tests
+- [ ] Gold answer-shape profile: scalar vs single-row vs multi-row
+      gold results and column counts per category, flagging a gold
+      set whose answers are almost all scalars, in results.json and
+      the report, with tests
+- [ ] Latency by outcome: mean / median latency for correct vs
+      incorrect answers per system, so slow failures and fast wrong
+      answers are visible next to the latency tail, in results.json
+      and the report, with tests
+- [ ] Question-length profile: word-count distribution of the gold
+      questions per difficulty and category, flagging outlier-length
+      questions whose wording may not match their difficulty label,
+      in results.json and the report, with tests
+- [ ] Paired effect size: Cohen's h and the discordant-pair odds
+      ratio for the B − A difference, so the size of the improvement
+      is readable next to its p-value and bootstrap CI, in
+      results.json and the report, with tests
 
 ## Done
 

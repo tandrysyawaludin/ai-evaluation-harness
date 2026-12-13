@@ -1,6 +1,6 @@
 # Evaluation Report — Brokerage Text-to-SQL Agent
 
-Provenance: gold set `data/gold.jsonl` SHA-256 `e383917514ff10694b673f614d892910917f107176e181c710611bc8b9cc8ea1` · harness commit `a119a4cc87cdb98c8b6a1cd36bdce97864c2a7bd` — ⚠ working tree had uncommitted changes
+Provenance: gold set `data/gold.jsonl` SHA-256 `e383917514ff10694b673f614d892910917f107176e181c710611bc8b9cc8ea1` · harness commit `381342631f1b457393b3d0b85ef9a5b3df9826d9` — ⚠ working tree had uncommitted changes
 
 Gold set: **65 questions** · DB seed: 42 · Runs per system: 3
 
@@ -182,13 +182,13 @@ Reading: a question degenerate under every seed needs fixing in the gold set or 
 
 | System | Mean | Mean 95% bootstrap CI | p95 | p99 | Max |
 |---|---|---|---|---|---|
-| system_a | 0.02 ms | [0.01, 0.06] ms | 0.01 ms | 0.93 ms | 0.93 ms |
-| system_b | 0.01 ms | [0.01, 0.01] ms | 0.01 ms | 0.04 ms | 0.04 ms |
+| system_a | 0.02 ms | [0.01, 0.07] ms | 0.02 ms | 0.98 ms | 0.98 ms |
+| system_b | 0.01 ms | [0.01, 0.02] ms | 0.03 ms | 0.05 ms | 0.05 ms |
 
 The p99 and maximum are the tail profile: p95 covers the slowest 5% of questions, p99 the slowest 1%, and the maximum is the single slowest question, so a good mean cannot hide a bad tail. The slowest questions behind each tail:
 
-- system_a slowest: q001 (count_total, easy, 0.93 ms), q002 (count_total, easy, 0.02 ms), q006 (count_by_side, easy, 0.02 ms), q014 (sum_quantity_by_symbol, easy, 0.01 ms), q005 (count_by_side, easy, 0.01 ms).
-- system_b slowest: q001 (count_total, easy, 0.04 ms), q002 (count_total, easy, 0.02 ms), q005 (count_by_side, easy, 0.01 ms), q004 (count_total, easy, 0.01 ms), q014 (sum_quantity_by_symbol, easy, 0.01 ms).
+- system_a slowest: q001 (count_total, easy, 0.98 ms), q005 (count_by_side, easy, 0.02 ms), q014 (sum_quantity_by_symbol, easy, 0.02 ms), q002 (count_total, easy, 0.02 ms), q053 (sum_quantity_filled_by_symbol, hard, 0.02 ms).
+- system_b slowest: q001 (count_total, easy, 0.05 ms), q054 (sum_quantity_filled_by_symbol, hard, 0.04 ms), q020 (sum_value_by_symbol, hard, 0.03 ms), q053 (sum_quantity_filled_by_symbol, hard, 0.03 ms), q060 (count_by_date_range, medium, 0.03 ms).
 
 The rule-based systems here answer in well under a millisecond, so these numbers are a floor, not a finding: they exist so that when an LLM-backed system is dropped into the same harness boundary, its latency cost shows up next to its accuracy gain instead of hiding behind it. A system that is 5 points more accurate but 100x slower is a different trade-off, and this table is where it becomes visible.
 
@@ -394,6 +394,30 @@ Each gold question is profiled by its gold SQL: how many joins, how many WHERE f
 Overall across 65 questions: mean 0.18 joins, 1.00 filters, 1.00 aggregates per question (mean total 2.18).
 
 Most complex questions: q010 (count_by_country, 2 join(s), 1 filter(s), 1 aggregate(s)), q011 (count_by_country, 2 join(s), 1 filter(s), 1 aggregate(s)), q012 (count_by_country, 2 join(s), 1 filter(s), 1 aggregate(s)), q013 (count_by_country, 2 join(s), 1 filter(s), 1 aggregate(s)), q051 (sum_value_by_country, 2 join(s), 1 filter(s), 1 aggregate(s)).
+
+## Gold SQL construct coverage\n
+Category balance does not say what SQL a system must be able to write. This profile counts, over the gold SQL, how many questions exercise each construct: **absent** means no gold query uses it, so the headline accuracy measures nothing about that capability; **thin** (fewer than 3 questions) means a reading on it would rest on too little. Growing the gold set should start with the absent constructs.\n
+| Construct | Questions | Share | Categories | Status |
+|---|---|---|---|---|
+| aggregate function | 65 | 100.0% | 20 | covered |
+| WHERE clause | 54 | 83.1% | 13 | covered |
+| BETWEEN | 10 | 15.4% | 1 | covered |
+| JOIN | 6 | 9.2% | 2 | covered |
+| GROUP BY | 3 | 4.6% | 3 | covered |
+| LIMIT | 3 | 4.6% | 3 | covered |
+| ORDER BY | 3 | 4.6% | 3 | covered |
+| DISTINCT | 2 | 3.1% | 1 | thin ⚠ |
+| CASE expression | 0 | 0.0% | 0 | absent ⚠ |
+| HAVING | 0 | 0.0% | 0 | absent ⚠ |
+| IN list | 0 | 0.0% | 0 | absent ⚠ |
+| IS NULL | 0 | 0.0% | 0 | absent ⚠ |
+| LIKE | 0 | 0.0% | 0 | absent ⚠ |
+| subquery | 0 | 0.0% | 0 | absent ⚠ |
+| UNION | 0 | 0.0% | 0 | absent ⚠ |
+
+7 of 15 constructs are covered by at least 3 of the 65 gold questions.
+Absent — unmeasured by this gold set: CASE expression, HAVING, IN list, IS NULL, LIKE, subquery, UNION.
+Thin: DISTINCT (2).
 
 ## Gold-set near-duplicates
 
