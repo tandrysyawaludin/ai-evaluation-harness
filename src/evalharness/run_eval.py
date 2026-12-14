@@ -23,6 +23,7 @@ import json
 import math
 import os
 import re
+import sqlite3
 import statistics
 import subprocess
 from collections import Counter, defaultdict
@@ -1233,6 +1234,150 @@ def build_gold_construct_coverage(gold, thin_threshold=3):
     }
 
 
+# Gold answer shapes, in report order. The shapes are mutually
+# exclusive: a scalar is not also counted as single-row, so the four
+# counts always sum to the gold-set size.
+GOLD_ANSWER_SHAPES = ("empty", "scalar", "single_row", "multi_row")
+
+
+def classify_gold_answer_shape(row_count, column_count):
+    """Shape of one gold result from its dimensions.
+
+    - "empty": no rows. The column count is still recorded separately
+      (from the cursor description), so an empty two-column result is
+      not confused with a zero-column one.
+    - "scalar": exactly one row and one column — a single number or
+      label.
+    - "single_row": exactly one row with any other column count.
+    - "multi_row": more than one row, whatever the column count.
+    """
+    if row_count == 0:
+        return "empty"
+    if row_count == 1 and column_count == 1:
+        return "scalar"
+    if row_count == 1:
+        return "single_row"
+    return "multi_row"
+
+
+def _answer_shape_summary(questions):
+    """Shape counts/shares and row/column stats for a question subset."""
+    total = len(questions)
+    shape_counts = {shape: 0 for shape in GOLD_ANSWER_SHAPES}
+    column_counts = Counter()
+    for q in questions:
+        shape_counts[q["shape"]] += 1
+        column_counts[q["column_count"]] += 1
+    rows = [q["row_count"] for q in questions]
+    cols = [q["column_count"] for q in questions]
+    return {
+        "n": total,
+        "shape_counts": shape_counts,
+        "shape_shares": {
+            shape: shape_counts[shape] / total if total else 0.0
+            for shape in GOLD_ANSWER_SHAPES},
+        "scalar_share": shape_counts["scalar"] / total if total else 0.0,
+        "column_counts": {str(c): column_counts[c]
+                          for c in sorted(column_counts)},
+        "mean_rows": statistics.fmean(rows) if rows else 0.0,
+        "median_rows": statistics.median(rows) if rows else 0.0,
+        "max_rows": max(rows) if rows else 0,
+        "mean_columns": statistics.fmean(cols) if cols else 0.0,
+        "median_columns": statistics.median(cols) if cols else 0.0,
+        "max_columns": max(cols) if cols else 0,
+    }
+
+
+def build_gold_answer_shape(conn, gold, seed=None,
+                            scalar_dominance_threshold=0.8):
+    """What shape the gold answers take on this database draw.
+
+    Construct coverage says what SQL a system must write; this says
+    what result it must return. A gold set whose answers are almost
+    all scalars measures single-number aggregation well and says
+    little about returning a table — the right rows in the right
+    columns, several of them — however balanced its categories look.
+    Each gold SQL is executed on `conn` and classified by
+    `classify_gold_answer_shape`; the column count comes from the
+    cursor description, so empty results keep their true width.
+
+    The set is flagged scalar-dominated when scalars make up at
+    least `scalar_dominance_threshold` of all questions. Per-category
+    summaries carry the same shape counts plus the column-count
+    distribution, and `all_scalar_categories` names the categories
+    with no non-scalar answer at all. Shapes are a property of the
+    data draw (a GROUP BY result can gain or lose rows between
+    seeds), so the seed is recorded and the profile describes the
+    primary seed's answers; under `--category` it describes the
+    filtered subset actually run. The per-question rows are kept so
+    any count can be audited back to the questions behind it.
+    """
+    if not 0 < scalar_dominance_threshold <= 1:
+        raise ValueError(
+            "scalar_dominance_threshold must be in (0, 1], got "
+            f"{scalar_dominance_threshold!r}")
+    questions = []
+    for item in gold:
+        sql = item.get("gold_sql")
+        if not sql:
+            raise ValueError(f"gold SQL missing for {item['id']}")
+        try:
+            cursor = conn.execute(sql)
+            rows = cursor.fetchall()
+        except sqlite3.Error as e:
+            raise ValueError(
+                f"gold SQL failed for {item['id']}: {e}") from e
+        column_count = len(cursor.description or ())
+        questions.append({
+            "id": item["id"],
+            "category": item["category"],
+            "difficulty": item.get("difficulty"),
+            "shape": classify_gold_answer_shape(len(rows), column_count),
+            "row_count": len(rows),
+            "column_count": column_count,
+        })
+    overall = _answer_shape_summary(questions)
+    by_category = defaultdict(list)
+    for q in questions:
+        by_category[q["category"]].append(q)
+    categories = {}
+    for cat in sorted(by_category):
+        summary = _answer_shape_summary(by_category[cat])
+        summary["all_scalar"] = (
+            summary["shape_counts"]["scalar"] == summary["n"])
+        categories[cat] = summary
+    total = len(questions)
+    scalar_count = overall["shape_counts"]["scalar"]
+    return {
+        "db_seed": seed,
+        "scalar_dominance_threshold": scalar_dominance_threshold,
+        "total_questions": total,
+        "shapes": list(GOLD_ANSWER_SHAPES),
+        "shape_counts": overall["shape_counts"],
+        "shape_shares": overall["shape_shares"],
+        "scalar_count": scalar_count,
+        "scalar_share": overall["scalar_share"],
+        "non_scalar_count": total - scalar_count,
+        "scalar_dominated": (
+            total > 0
+            and overall["scalar_share"] >= scalar_dominance_threshold),
+        "column_counts": overall["column_counts"],
+        "mean_rows": overall["mean_rows"],
+        "median_rows": overall["median_rows"],
+        "max_rows": overall["max_rows"],
+        "mean_columns": overall["mean_columns"],
+        "median_columns": overall["median_columns"],
+        "max_columns": overall["max_columns"],
+        "categories": categories,
+        "all_scalar_categories": [
+            cat for cat, v in categories.items() if v["all_scalar"]],
+        "categories_without_multi_row": [
+            cat for cat, v in categories.items()
+            if v["shape_counts"]["multi_row"] == 0],
+        "questions": questions,
+    }
+
+
 def build_gold_duplicates(gold):
     """Groups of gold questions that measure the same thing twice.
 
@@ -1823,6 +1968,7 @@ def _run_single_seed(runs, seed, gold, calibrate_judge=True):
         "gold_duplicates": build_gold_duplicates(gold),
         "gold_complexity": build_gold_complexity(gold),
         "gold_construct_coverage": build_gold_construct_coverage(gold),
+        "gold_answer_shape": build_gold_answer_shape(conn, gold, seed=seed),
         "gold_degeneracy": build_gold_degeneracy(conn, gold, seed=seed),
         "split_half": build_split_half(
             gold, per_system["system_a"]["records"],
@@ -2630,6 +2776,69 @@ def render_report(res, failures_csv=None, repo_root=ROOT):
                 L.append("Every construct is exercised — no SQL "
                          "capability in the list is unmeasured.")
         L.append("")
+    shape = res.get("gold_answer_shape")
+    if shape:
+        L.append("## Gold answer-shape profile\n")
+        L.append("Construct coverage says what SQL a system must write; "
+                 "this says what result it must return. Each gold "
+                 "answer on the primary seed"
+                 + (f" ({shape['db_seed']})"
+                    if shape.get("db_seed") is not None else "")
+                 + " is classified as **empty** (no rows), **scalar** "
+                 "(one row, one column), **single-row** (one row, any "
+                 "other width) or **multi-row**. A set that is at "
+                 f"least {shape['scalar_dominance_threshold']:.0%} "
+                 "scalars is flagged **scalar-dominated**: it measures "
+                 "single-number aggregation, and says little about "
+                 "returning the right rows in the right columns, "
+                 "several of them.\n")
+        if shape["total_questions"] == 0:
+            L.append("No gold questions — there are no gold answers "
+                     "to profile.")
+        else:
+            L.append("| Category | n | Scalar | Single-row | Multi-row "
+                     "| Empty | Scalar share | Columns | Mean rows |")
+            L.append("|---|---|---|---|---|---|---|---|---|")
+            for cat, v in shape["categories"].items():
+                counts = v["shape_counts"]
+                cols = ", ".join(
+                    f"{c}×{n}" for c, n in v["column_counts"].items())
+                flag = " ⚠ all scalar" if v["all_scalar"] else ""
+                L.append(f"| {cat} | {v['n']} | {counts['scalar']} | "
+                         f"{counts['single_row']} | "
+                         f"{counts['multi_row']} | {counts['empty']} | "
+                         f"{v['scalar_share']:.1%}{flag} | {cols} | "
+                         f"{v['mean_rows']:.2f} |")
+            L.append("")
+            counts = shape["shape_counts"]
+            L.append(f"Overall: {counts['scalar']} scalar, "
+                     f"{counts['single_row']} single-row, "
+                     f"{counts['multi_row']} multi-row and "
+                     f"{counts['empty']} empty of "
+                     f"{shape['total_questions']} gold answers "
+                     f"({shape['scalar_share']:.1%} scalar); mean "
+                     f"{shape['mean_rows']:.2f} rows (max "
+                     f"{shape['max_rows']}) and mean "
+                     f"{shape['mean_columns']:.2f} columns (max "
+                     f"{shape['max_columns']}).")
+            if shape["all_scalar_categories"]:
+                L.append("All-scalar categories: "
+                         + ", ".join(shape["all_scalar_categories"])
+                         + ".")
+            verdict = (
+                f"scalar-dominated — at least "
+                f"{shape['scalar_dominance_threshold']:.0%} of gold "
+                f"answers are a single value, so the headline mostly "
+                f"measures aggregation to one number; multi-row and "
+                f"multi-column questions are what would measure "
+                f"returning a table"
+                if shape["scalar_dominated"] else
+                f"not scalar-dominated — scalars are under "
+                f"{shape['scalar_dominance_threshold']:.0%} of gold "
+                f"answers, so the headline also exercises returning "
+                f"rows and columns, not only single values")
+            L.append(f"Verdict: the gold set is **{verdict}**.")
+        L.append("")
     dups = res.get("gold_duplicates")
     if dups:
         L.append("## Gold-set near-duplicates\n")
@@ -3233,6 +3442,13 @@ def main():
                   f"{s['stable_failure_count']} stable, "
                   f"{s['seed_dependent_failure_count']} seed-dependent "
                   f"failures")
+    shape = res.get("gold_answer_shape")
+    if shape and shape["total_questions"]:
+        print(f"gold answer shape: {shape['scalar_count']} of "
+              f"{shape['total_questions']} gold answers are scalar "
+              f"({shape['scalar_share']:.1%})"
+              + (" — SCALAR-DOMINATED" if shape["scalar_dominated"]
+                 else ""))
     degeneracy = res.get("gold_degeneracy_audit")
     if degeneracy:
         print(f"gold degeneracy audit: "

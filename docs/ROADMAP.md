@@ -113,7 +113,7 @@ commit with tests passing and the regression gate green.
       rest) the gold SQL actually exercises, flagging absent and thin
       (< 3 questions) constructs the headline cannot measure, in
       results.json and the report, with tests
-- [ ] Gold answer-shape profile: scalar vs single-row vs multi-row
+- [x] Gold answer-shape profile: scalar vs single-row vs multi-row
       gold results and column counts per category, flagging a gold
       set whose answers are almost all scalars, in results.json and
       the report, with tests

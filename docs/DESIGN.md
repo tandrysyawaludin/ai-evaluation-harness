@@ -29,7 +29,13 @@ Principles:
   over the gold SQL — WHERE, JOIN, GROUP BY, HAVING, subqueries, CASE
   and the rest — flagging constructs no gold query exercises as
   absent: those capabilities are unmeasured by the headline, however
-  balanced the categories look.
+  balanced the categories look. Construct coverage still does not say
+  what result a system must return, so the report also profiles the
+  gold answer shapes on the primary seed — empty, scalar, single-row
+  and multi-row, with column counts per category — flagging a set at
+  least 80% scalars as scalar-dominated: it measures aggregation to
+  one number and says little about returning the right rows in the
+  right columns, several of them.
 - **Frozen for comparisons.** A/B numbers are only comparable on the same
   gold-set version and the same database seed.
 

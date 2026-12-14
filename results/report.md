@@ -1,6 +1,6 @@
 # Evaluation Report — Brokerage Text-to-SQL Agent
 
-Provenance: gold set `data/gold.jsonl` SHA-256 `e383917514ff10694b673f614d892910917f107176e181c710611bc8b9cc8ea1` · harness commit `381342631f1b457393b3d0b85ef9a5b3df9826d9` — ⚠ working tree had uncommitted changes
+Provenance: gold set `data/gold.jsonl` SHA-256 `e383917514ff10694b673f614d892910917f107176e181c710611bc8b9cc8ea1` · harness commit `a8c043984bf1ad3bffcabf35e70c5cd766d53020` — ⚠ working tree had uncommitted changes
 
 Gold set: **65 questions** · DB seed: 42 · Runs per system: 3
 
@@ -182,13 +182,13 @@ Reading: a question degenerate under every seed needs fixing in the gold set or 
 
 | System | Mean | Mean 95% bootstrap CI | p95 | p99 | Max |
 |---|---|---|---|---|---|
-| system_a | 0.02 ms | [0.01, 0.07] ms | 0.02 ms | 0.98 ms | 0.98 ms |
-| system_b | 0.01 ms | [0.01, 0.02] ms | 0.03 ms | 0.05 ms | 0.05 ms |
+| system_a | 0.02 ms | [0.01, 0.07] ms | 0.02 ms | 0.99 ms | 0.99 ms |
+| system_b | 0.01 ms | [0.01, 0.01] ms | 0.01 ms | 0.03 ms | 0.03 ms |
 
 The p99 and maximum are the tail profile: p95 covers the slowest 5% of questions, p99 the slowest 1%, and the maximum is the single slowest question, so a good mean cannot hide a bad tail. The slowest questions behind each tail:
 
-- system_a slowest: q001 (count_total, easy, 0.98 ms), q005 (count_by_side, easy, 0.02 ms), q014 (sum_quantity_by_symbol, easy, 0.02 ms), q002 (count_total, easy, 0.02 ms), q053 (sum_quantity_filled_by_symbol, hard, 0.02 ms).
-- system_b slowest: q001 (count_total, easy, 0.05 ms), q054 (sum_quantity_filled_by_symbol, hard, 0.04 ms), q020 (sum_value_by_symbol, hard, 0.03 ms), q053 (sum_quantity_filled_by_symbol, hard, 0.03 ms), q060 (count_by_date_range, medium, 0.03 ms).
+- system_a slowest: q001 (count_total, easy, 0.99 ms), q047 (max_quantity, easy, 0.02 ms), q002 (count_total, easy, 0.02 ms), q006 (count_by_side, easy, 0.02 ms), q005 (count_by_side, easy, 0.01 ms).
+- system_b slowest: q001 (count_total, easy, 0.03 ms), q051 (sum_value_by_country, hard, 0.02 ms), q005 (count_by_side, easy, 0.01 ms), q002 (count_total, easy, 0.01 ms), q004 (count_total, easy, 0.01 ms).
 
 The rule-based systems here answer in well under a millisecond, so these numbers are a floor, not a finding: they exist so that when an LLM-backed system is dropped into the same harness boundary, its latency cost shows up next to its accuracy gain instead of hiding behind it. A system that is 5 points more accurate but 100x slower is a different trade-off, and this table is where it becomes visible.
 
@@ -418,6 +418,37 @@ Category balance does not say what SQL a system must be able to write. This prof
 7 of 15 constructs are covered by at least 3 of the 65 gold questions.
 Absent — unmeasured by this gold set: CASE expression, HAVING, IN list, IS NULL, LIKE, subquery, UNION.
 Thin: DISTINCT (2).
+
+## Gold answer-shape profile
+
+Construct coverage says what SQL a system must write; this says what result it must return. Each gold answer on the primary seed (42) is classified as **empty** (no rows), **scalar** (one row, one column), **single-row** (one row, any other width) or **multi-row**. A set that is at least 80% scalars is flagged **scalar-dominated**: it measures single-number aggregation, and says little about returning the right rows in the right columns, several of them.
+
+| Category | n | Scalar | Single-row | Multi-row | Empty | Scalar share | Columns | Mean rows |
+|---|---|---|---|---|---|---|---|---|
+| avg_price_by_symbol | 5 | 5 | 0 | 0 | 0 | 100.0% ⚠ all scalar | 1×5 | 1.00 |
+| avg_quantity | 1 | 1 | 0 | 0 | 0 | 100.0% ⚠ all scalar | 1×1 | 1.00 |
+| avg_quantity_by_side | 2 | 2 | 0 | 0 | 0 | 100.0% ⚠ all scalar | 1×2 | 1.00 |
+| count_by_account | 5 | 5 | 0 | 0 | 0 | 100.0% ⚠ all scalar | 1×5 | 1.00 |
+| count_by_country | 4 | 4 | 0 | 0 | 0 | 100.0% ⚠ all scalar | 1×4 | 1.00 |
+| count_by_date_range | 10 | 10 | 0 | 0 | 0 | 100.0% ⚠ all scalar | 1×10 | 1.00 |
+| count_by_side | 2 | 2 | 0 | 0 | 0 | 100.0% ⚠ all scalar | 1×2 | 1.00 |
+| count_by_status | 3 | 3 | 0 | 0 | 0 | 100.0% ⚠ all scalar | 1×3 | 1.00 |
+| count_total | 4 | 4 | 0 | 0 | 0 | 100.0% ⚠ all scalar | 1×4 | 1.00 |
+| distinct_count | 2 | 2 | 0 | 0 | 0 | 100.0% ⚠ all scalar | 1×2 | 1.00 |
+| max_quantity | 1 | 1 | 0 | 0 | 0 | 100.0% ⚠ all scalar | 1×1 | 1.00 |
+| sum_quantity_by_side_symbol | 6 | 6 | 0 | 0 | 0 | 100.0% ⚠ all scalar | 1×6 | 1.00 |
+| sum_quantity_by_symbol | 5 | 5 | 0 | 0 | 0 | 100.0% ⚠ all scalar | 1×5 | 1.00 |
+| sum_quantity_filled_by_symbol | 3 | 3 | 0 | 0 | 0 | 100.0% ⚠ all scalar | 1×3 | 1.00 |
+| sum_value_by_country | 2 | 2 | 0 | 0 | 0 | 100.0% ⚠ all scalar | 1×2 | 1.00 |
+| sum_value_by_side | 2 | 2 | 0 | 0 | 0 | 100.0% ⚠ all scalar | 1×2 | 1.00 |
+| sum_value_by_symbol | 5 | 5 | 0 | 0 | 0 | 100.0% ⚠ all scalar | 1×5 | 1.00 |
+| top_account_by_orders | 1 | 1 | 0 | 0 | 0 | 100.0% ⚠ all scalar | 1×1 | 1.00 |
+| top_symbol_by_value | 1 | 1 | 0 | 0 | 0 | 100.0% ⚠ all scalar | 1×1 | 1.00 |
+| top_symbol_by_volume | 1 | 1 | 0 | 0 | 0 | 100.0% ⚠ all scalar | 1×1 | 1.00 |
+
+Overall: 65 scalar, 0 single-row, 0 multi-row and 0 empty of 65 gold answers (100.0% scalar); mean 1.00 rows (max 1) and mean 1.00 columns (max 1).
+All-scalar categories: avg_price_by_symbol, avg_quantity, avg_quantity_by_side, count_by_account, count_by_country, count_by_date_range, count_by_side, count_by_status, count_total, distinct_count, max_quantity, sum_quantity_by_side_symbol, sum_quantity_by_symbol, sum_quantity_filled_by_symbol, sum_value_by_country, sum_value_by_side, sum_value_by_symbol, top_account_by_orders, top_symbol_by_value, top_symbol_by_volume.
+Verdict: the gold set is **scalar-dominated — at least 80% of gold answers are a single value, so the headline mostly measures aggregation to one number; multi-row and multi-column questions are what would measure returning a table**.
 
 ## Gold-set near-duplicates
 
