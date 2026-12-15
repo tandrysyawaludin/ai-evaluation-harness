@@ -1,6 +1,7 @@
 """Metrics: execution accuracy, exact match, error categorisation."""
 import re
 import sqlite3
+import statistics
 import time
 
 from .stats import latency_summary
@@ -190,6 +191,55 @@ def slowest_questions(records, limit=5):
             for r in ordered[:limit]]
 
 
+def _outcome_latency(latencies_ms):
+    """Count, mean and median for one outcome's latencies.
+
+    Mean and median are None (not 0.0) when the outcome never
+    happened — a system with no incorrect answers has no incorrect
+    latency, and reporting 0 ms would read as "failures are instant"
+    instead of "there were no failures".
+    """
+    if not latencies_ms:
+        return {"n": 0, "mean_ms": None, "median_ms": None}
+    return {"n": len(latencies_ms),
+            "mean_ms": statistics.fmean(latencies_ms),
+            "median_ms": statistics.median(latencies_ms)}
+
+
+def latency_by_outcome(records):
+    """Mean / median latency split by correct vs incorrect answers.
+
+    The overall mean and tail say how slow a system is; this split
+    says where the time goes. Slow failures (incorrect mean/median
+    well above correct) mean the system spends its budget on
+    questions it still gets wrong — retries, long generations that
+    fail anyway. Fast wrong answers (incorrect well below correct)
+    can mean it gives up or guesses quickly on hard questions
+    instead of working on them. Neither pattern is visible in the
+    pooled mean.
+
+    The differences are incorrect minus correct, so a positive value
+    means failures are slower. They are None when either outcome
+    never happened, since there is nothing to compare.
+    """
+    correct = _outcome_latency(
+        [r["latency_ms"] for r in records if r["execution_correct"]])
+    incorrect = _outcome_latency(
+        [r["latency_ms"] for r in records if not r["execution_correct"]])
+
+    def _diff(key):
+        if correct[key] is None or incorrect[key] is None:
+            return None
+        return incorrect[key] - correct[key]
+
+    return {
+        "correct": correct,
+        "incorrect": incorrect,
+        "incorrect_minus_correct_mean_ms": _diff("mean_ms"),
+        "incorrect_minus_correct_median_ms": _diff("median_ms"),
+    }
+
+
 def evaluate_system(conn, system_fn, gold_items):
     """Run one system over the gold set. Returns per-item records + summary.
 
@@ -198,7 +248,8 @@ def evaluate_system(conn, system_fn, gold_items):
     Generation is what an LLM-backed system would spend its budget on, so
     it is the latency that matters when comparing candidate systems; the
     summary reports its mean, p95, p99 and maximum, a bootstrap 95% CI
-    for the mean, and the slowest questions behind the tail.
+    for the mean, the slowest questions behind the tail, and the
+    mean / median split by correct vs incorrect answers.
     """
     records = []
     for item in gold_items:
@@ -225,5 +276,6 @@ def evaluate_system(conn, system_fn, gold_items):
         "latency": {
             **latency_summary([r["latency_ms"] for r in records]),
             "slowest_questions": slowest_questions(records),
+            "by_outcome": latency_by_outcome(records),
         },
     }

@@ -2092,6 +2092,19 @@ def _ms_cell(value):
     return f"{value:.2f} ms"
 
 
+def _signed_ms_cell(value):
+    """Render a signed latency difference in milliseconds; "—" when
+    there is no difference to show (one outcome never happened)."""
+    if value is None:
+        return "—"
+    text = f"{value:+.2f}"
+    # A tiny negative difference rounds to "-0.00", which reads as a
+    # sign error; at the displayed precision it is zero.
+    if text == "-0.00":
+        text = "+0.00"
+    return f"{text} ms"
+
+
 def render_report(res, failures_csv=None, repo_root=ROOT):
     a, b = res["systems"]["system_a"], res["systems"]["system_b"]
     cmp_ = res["comparison"]
@@ -2366,6 +2379,47 @@ def render_report(res, failures_csv=None, repo_root=ROOT):
             f"{q['latency_ms']:.2f} ms)" for q in slowest)
         L.append(f"- {name} slowest: {listed}.")
     L.append("")
+    by_outcome = {name: s["latency"].get("by_outcome")
+                  for name, s in (("system_a", a), ("system_b", b))}
+    if any(by_outcome.values()):
+        L.append("Latency by outcome — the same latencies split by "
+                 "whether the answer was correct, so slow failures "
+                 "and fast wrong answers are visible next to the "
+                 "tail. A positive difference means incorrect answers "
+                 "are slower than correct ones; \"—\" means that "
+                 "outcome never happened, so there is no latency "
+                 "for it (not a 0 ms latency).")
+        L.append("")
+        L.append("| System | Correct n | Correct mean | Correct median | "
+                 "Incorrect n | Incorrect mean | Incorrect median | "
+                 "Mean diff (incorrect − correct) | "
+                 "Median diff (incorrect − correct) |")
+        L.append("|---|---|---|---|---|---|---|---|---|")
+        for name in ("system_a", "system_b"):
+            outcome = by_outcome[name]
+            if not outcome:
+                L.append(f"| {name} | — | — | — | — | — | — | — | — |")
+                continue
+            correct, incorrect = outcome["correct"], outcome["incorrect"]
+            L.append(
+                f"| {name} | {correct['n']} | "
+                f"{_ms_cell(correct['mean_ms'])} | "
+                f"{_ms_cell(correct['median_ms'])} | "
+                f"{incorrect['n']} | "
+                f"{_ms_cell(incorrect['mean_ms'])} | "
+                f"{_ms_cell(incorrect['median_ms'])} | "
+                f"{_signed_ms_cell(outcome['incorrect_minus_correct_mean_ms'])} | "
+                f"{_signed_ms_cell(outcome['incorrect_minus_correct_median_ms'])} |")
+        L.append("")
+        L.append("Reading: incorrect answers much slower than correct "
+                 "ones mean the system spends its time budget on "
+                 "questions it still gets wrong; incorrect answers "
+                 "much faster can mean it gives up or guesses quickly "
+                 "on the hard questions instead of working on them. "
+                 "Read the median next to the mean — a mean gap with "
+                 "no median gap is a few very slow failures, not a "
+                 "typical failure being slow.")
+        L.append("")
     L.append("The rule-based systems here answer in well under a millisecond, so "
              "these numbers are a floor, not a finding: they exist so that when an "
              "LLM-backed system is dropped into the same harness boundary, its "
@@ -3414,6 +3468,16 @@ def main():
               f"(95% CI [{ci[0]:.2f}, {ci[1]:.2f}] ms) / "
               f"p95 {lat['p95_ms']:.2f} ms / p99 {lat['p99_ms']:.2f} ms / "
               f"max {lat['max_ms']:.2f} ms")
+        outcome = lat.get("by_outcome")
+        if outcome:
+            correct, incorrect = outcome["correct"], outcome["incorrect"]
+            print(f"{name} latency by outcome: correct "
+                  f"n={correct['n']} mean {_ms_cell(correct['mean_ms'])} / "
+                  f"median {_ms_cell(correct['median_ms'])}, incorrect "
+                  f"n={incorrect['n']} mean {_ms_cell(incorrect['mean_ms'])} / "
+                  f"median {_ms_cell(incorrect['median_ms'])} "
+                  f"(mean diff incorrect-correct "
+                  f"{_signed_ms_cell(outcome['incorrect_minus_correct_mean_ms'])})")
     mc = res["comparison"]["mcnemar"]
     print(f"McNemar: b={mc['b']} c={mc['c']} p={mc['p_value']:.4g}")
     strat = res.get("stratified_accuracy")

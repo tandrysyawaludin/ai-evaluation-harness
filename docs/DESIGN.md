@@ -86,7 +86,13 @@ Principles:
   mean, p95, p99 and maximum per system, plus the slowest questions
   behind the tail, in the console output, `results.json`, and the
   report. Accuracy without latency hides the cost of an improvement,
-  and a mean without its tail hides the slowest questions.
+  and a mean without its tail hides the slowest questions. The same
+  latencies are also split by outcome — mean and median for correct
+  vs incorrect answers, with the incorrect-minus-correct differences —
+  so slow failures (time spent on questions still gotten wrong) and
+  fast wrong answers (possible early give-up or guessing) are visible
+  next to the tail; an outcome that never happened reports no latency
+  rather than 0 ms.
 
 ## 3. Statistics: evals are experiments
 

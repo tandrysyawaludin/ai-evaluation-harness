@@ -117,7 +117,7 @@ commit with tests passing and the regression gate green.
       gold results and column counts per category, flagging a gold
       set whose answers are almost all scalars, in results.json and
       the report, with tests
-- [ ] Latency by outcome: mean / median latency for correct vs
+- [x] Latency by outcome: mean / median latency for correct vs
       incorrect answers per system, so slow failures and fast wrong
       answers are visible next to the latency tail, in results.json
       and the report, with tests
