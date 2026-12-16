@@ -1,6 +1,6 @@
 # Evaluation Report — Brokerage Text-to-SQL Agent
 
-Provenance: gold set `data/gold.jsonl` SHA-256 `e383917514ff10694b673f614d892910917f107176e181c710611bc8b9cc8ea1` · harness commit `f0d16cad66f7c925a2be17a36024b328beb66fb7` — ⚠ working tree had uncommitted changes
+Provenance: gold set `data/gold.jsonl` SHA-256 `e383917514ff10694b673f614d892910917f107176e181c710611bc8b9cc8ea1` · harness commit `c1a44ca407a980ff0f9c1190b24d2b40d7fe446c` — ⚠ working tree had uncommitted changes
 
 Gold set: **65 questions** · DB seed: 42 · Runs per system: 3
 
@@ -182,19 +182,19 @@ Reading: a question degenerate under every seed needs fixing in the gold set or 
 
 | System | Mean | Mean 95% bootstrap CI | p95 | p99 | Max |
 |---|---|---|---|---|---|
-| system_a | 0.03 ms | [0.01, 0.08] ms | 0.02 ms | 1.20 ms | 1.20 ms |
-| system_b | 0.01 ms | [0.01, 0.01] ms | 0.02 ms | 0.03 ms | 0.03 ms |
+| system_a | 0.02 ms | [0.01, 0.07] ms | 0.02 ms | 0.97 ms | 0.97 ms |
+| system_b | 0.01 ms | [0.01, 0.01] ms | 0.01 ms | 0.04 ms | 0.04 ms |
 
 The p99 and maximum are the tail profile: p95 covers the slowest 5% of questions, p99 the slowest 1%, and the maximum is the single slowest question, so a good mean cannot hide a bad tail. The slowest questions behind each tail:
 
-- system_a slowest: q001 (count_total, easy, 1.20 ms), q064 (count_by_date_range, hard, 0.03 ms), q002 (count_total, easy, 0.02 ms), q006 (count_by_side, easy, 0.02 ms), q053 (sum_quantity_filled_by_symbol, hard, 0.02 ms).
-- system_b slowest: q001 (count_total, easy, 0.03 ms), q012 (count_by_country, hard, 0.02 ms), q002 (count_total, easy, 0.02 ms), q053 (sum_quantity_filled_by_symbol, hard, 0.02 ms), q043 (sum_value_by_side, easy, 0.02 ms).
+- system_a slowest: q001 (count_total, easy, 0.97 ms), q053 (sum_quantity_filled_by_symbol, hard, 0.03 ms), q016 (sum_quantity_by_symbol, easy, 0.02 ms), q002 (count_total, easy, 0.02 ms), q006 (count_by_side, easy, 0.02 ms).
+- system_b slowest: q001 (count_total, easy, 0.04 ms), q042 (count_by_account, easy, 0.02 ms), q030 (sum_quantity_by_side_symbol, hard, 0.01 ms), q002 (count_total, easy, 0.01 ms), q005 (count_by_side, easy, 0.01 ms).
 
 Latency by outcome — the same latencies split by whether the answer was correct, so slow failures and fast wrong answers are visible next to the tail. A positive difference means incorrect answers are slower than correct ones; "—" means that outcome never happened, so there is no latency for it (not a 0 ms latency).
 
 | System | Correct n | Correct mean | Correct median | Incorrect n | Incorrect mean | Incorrect median | Mean diff (incorrect − correct) | Median diff (incorrect − correct) |
 |---|---|---|---|---|---|---|---|---|
-| system_a | 29 | 0.05 ms | 0.01 ms | 36 | 0.01 ms | 0.01 ms | -0.04 ms | +0.00 ms |
+| system_a | 29 | 0.04 ms | 0.01 ms | 36 | 0.01 ms | 0.01 ms | -0.03 ms | +0.00 ms |
 | system_b | 65 | 0.01 ms | 0.01 ms | 0 | — | — | — | — |
 
 Reading: incorrect answers much slower than correct ones mean the system spends its time budget on questions it still gets wrong; incorrect answers much faster can mean it gives up or guesses quickly on the hard questions instead of working on them. Read the median next to the mean — a mean gap with no median gap is a few very slow failures, not a typical failure being slow.
@@ -458,6 +458,44 @@ Construct coverage says what SQL a system must write; this says what result it m
 Overall: 65 scalar, 0 single-row, 0 multi-row and 0 empty of 65 gold answers (100.0% scalar); mean 1.00 rows (max 1) and mean 1.00 columns (max 1).
 All-scalar categories: avg_price_by_symbol, avg_quantity, avg_quantity_by_side, count_by_account, count_by_country, count_by_date_range, count_by_side, count_by_status, count_total, distinct_count, max_quantity, sum_quantity_by_side_symbol, sum_quantity_by_symbol, sum_quantity_filled_by_symbol, sum_value_by_country, sum_value_by_side, sum_value_by_symbol, top_account_by_orders, top_symbol_by_value, top_symbol_by_volume.
 Verdict: the gold set is **scalar-dominated — at least 80% of gold answers are a single value, so the headline mostly measures aggregation to one number; multi-row and multi-column questions are what would measure returning a table**.
+
+## Question-length profile
+
+Difficulty labels the SQL a question needs, but the wording carries part of the load. This profile counts words per gold question (a date or hyphenated term is one token) per difficulty and category, and flags **outlier-length** questions by Tukey fences within their own difficulty — beyond Q1/Q3 ± 1.5 × IQR, at least 2 words from the difficulty median, in a difficulty with at least 4 questions. A flag means re-read the label, not relabel it: a date range legitimately takes more words than a plain count.
+
+| Difficulty | n | Mean words | Median | Q1 | Q3 | Min | Max | Outliers |
+|---|---|---|---|---|---|---|---|---|
+| easy | 36 | 7.64 | 8 | 7 | 8 | 6 | 10 | 2 ⚠ |
+| medium | 4 | 10.00 | 10 | 9 | 11 | 9 | 11 | 0 |
+| hard | 25 | 8.68 | 8 | 8 | 10 | 6 | 11 | 0 |
+
+| Category | n | Mean words | Median | Min | Max |
+|---|---|---|---|---|---|
+| avg_price_by_symbol | 5 | 8.00 | 8 | 8 | 8 |
+| avg_quantity | 1 | 9.00 | 9 | 9 | 9 |
+| avg_quantity_by_side | 2 | 8.00 | 8 | 8 | 8 |
+| count_by_account | 5 | 8.00 | 8 | 8 | 8 |
+| count_by_country | 4 | 9.25 | 9 | 9 | 10 |
+| count_by_date_range | 10 | 9.10 | 9 | 8 | 11 |
+| count_by_side | 2 | 6.00 | 6 | 6 | 6 |
+| count_by_status | 3 | 6.00 | 6 | 6 | 6 |
+| count_total | 4 | 7.00 | 7 | 7 | 7 |
+| distinct_count | 2 | 6.50 | 6.5 | 6 | 7 |
+| max_quantity | 1 | 7.00 | 7 | 7 | 7 |
+| sum_quantity_by_side_symbol | 6 | 8.00 | 8 | 8 | 8 |
+| sum_quantity_by_symbol | 5 | 8.00 | 8 | 8 | 8 |
+| sum_quantity_filled_by_symbol | 3 | 10.00 | 10 | 10 | 10 |
+| sum_value_by_country | 2 | 10.50 | 10.5 | 10 | 11 |
+| sum_value_by_side | 2 | 10.00 | 10 | 10 | 10 |
+| sum_value_by_symbol | 5 | 8.00 | 8 | 8 | 8 |
+| top_account_by_orders | 1 | 6.00 | 6 | 6 | 6 |
+| top_symbol_by_value | 1 | 8.00 | 8 | 8 | 8 |
+| top_symbol_by_volume | 1 | 8.00 | 8 | 8 | 8 |
+
+Overall: mean 8.18 words (median 8, range 6–11) over 65 questions; distribution: 6 words × 7, 7 words × 6, 8 words × 34, 9 words × 7, 10 words × 8, 11 words × 3.
+Mean length does not rise at every difficulty step (easy 7.64, medium 10.00, hard 8.68 words), so wording length alone does not track the declared difficulty in this gold set.
+Outlier-length questions to re-check against their difficulty labels: q043 (easy, sum_value_by_side, 10 words vs difficulty median 8, long for its difficulty), q044 (easy, sum_value_by_side, 10 words vs difficulty median 8, long for its difficulty).
+Verdict: **2 outlier-length question(s) (2 long, 0 short for their difficulty) — re-read those labels before trusting the per-difficulty split at face value**.
 
 ## Gold-set near-duplicates
 

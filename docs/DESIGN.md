@@ -35,7 +35,13 @@ Principles:
   and multi-row, with column counts per category — flagging a set at
   least 80% scalars as scalar-dominated: it measures aggregation to
   one number and says little about returning the right rows in the
-  right columns, several of them.
+  right columns, several of them. The wording itself is profiled
+  too: word counts per difficulty and category, with Tukey-fence
+  outliers within each difficulty flagged for a label re-read — a
+  long question labelled easy or a terse one labelled hard may mean
+  the label describes the intended query rather than the question
+  actually asked, and mean length that does not rise easy → medium
+  → hard says length is not tracking difficulty at all.
 - **Frozen for comparisons.** A/B numbers are only comparable on the same
   gold-set version and the same database seed.
 

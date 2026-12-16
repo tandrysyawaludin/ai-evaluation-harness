@@ -34,7 +34,7 @@ from .failures import write_failures_csv
 from .judge import DISAGREEMENT_PATTERNS, calibrate
 from .metrics import (_where_conjuncts, canonicalise_sql, evaluate_system,
                      execute, normalise_sql)
-from .stats import (bootstrap_ci, bootstrap_diff_ci, mcnemar,
+from .stats import (bootstrap_ci, bootstrap_diff_ci, mcnemar, percentile,
                     sample_size_for_difference, wilson_interval)
 from .systems import SYSTEMS
 from .validate import validate_gold, validate_labels
@@ -1378,6 +1378,171 @@ def build_gold_answer_shape(conn, gold, seed=None,
     }
 
 
+def question_word_count(question):
+    """Words in one gold question.
+
+    A word is a whitespace-separated token containing at least one
+    alphanumeric character, so punctuation attached to a word does
+    not split it ("orders?" is one word), a date or hyphenated term
+    stays one token ("2025-05-01", "first-quarter"), and a
+    standalone dash or other punctuation-only token is not a word.
+    Empty or missing text counts as zero.
+    """
+    return sum(1 for token in (question or "").split()
+               if any(ch.isalnum() for ch in token))
+
+
+def _question_length_summary(questions):
+    """Word-count distribution for a subset of gold questions."""
+    counts = [q["word_count"] for q in questions]
+    distribution = Counter(counts)
+    q1 = percentile(counts, 25)
+    q3 = percentile(counts, 75)
+    return {
+        "n": len(counts),
+        "mean_words": statistics.fmean(counts) if counts else 0.0,
+        "median_words": statistics.median(counts) if counts else 0.0,
+        "min_words": min(counts) if counts else 0,
+        "max_words": max(counts) if counts else 0,
+        "q1_words": q1,
+        "q3_words": q3,
+        "iqr_words": q3 - q1,
+        "stdev_words": statistics.pstdev(counts) if counts else 0.0,
+        "word_count_counts": {str(c): distribution[c]
+                              for c in sorted(distribution)},
+    }
+
+
+def build_question_length_profile(gold, outlier_iqr_factor=1.5,
+                                  min_outlier_group_size=4,
+                                  min_outlier_deviation_words=2):
+    """How long the gold questions are, per difficulty and category.
+
+    Difficulty is a label about the SQL a question needs, but the
+    wording carries part of the load: a long, condition-stacked
+    question labelled easy and a terse one labelled hard are both
+    worth re-reading, because the label may describe the query the
+    author had in mind rather than the question actually asked.
+    Length alone proves nothing — a date range legitimately takes
+    more words than a plain count — so this profile flags outliers
+    for review, not relabelling.
+
+    Outliers are Tukey fences within the question's own difficulty:
+    below Q1 - `outlier_iqr_factor` * IQR (`short_for_difficulty`)
+    or above Q3 + `outlier_iqr_factor` * IQR
+    (`long_for_difficulty`), with quartiles by the same nearest-rank
+    percentile the latency summary uses. Two guards keep the flag
+    meaningful on a small, templated gold set: a difficulty with
+    fewer than `min_outlier_group_size` questions has no reliable
+    quartiles and flags nothing, and a question must also sit at
+    least `min_outlier_deviation_words` from its difficulty median,
+    so a zero IQR cannot flag a question for being one word longer
+    than its identical neighbours.
+
+    `mean_length_increases_with_difficulty` checks the easy →
+    medium → hard ladder (None when fewer than two rungs are
+    present): when mean length does not rise at every step, wording
+    length is not tracking the declared difficulty, whatever the
+    individual outliers say. Under `--category` the profile
+    describes the filtered subset actually run. The per-question
+    word counts are kept so any summary can be audited back to the
+    questions behind it.
+    """
+    if outlier_iqr_factor <= 0:
+        raise ValueError(
+            "outlier_iqr_factor must be positive, got "
+            f"{outlier_iqr_factor!r}")
+    if min_outlier_group_size < 1:
+        raise ValueError(
+            "min_outlier_group_size must be at least 1, got "
+            f"{min_outlier_group_size!r}")
+    if min_outlier_deviation_words < 0:
+        raise ValueError(
+            "min_outlier_deviation_words must be non-negative, got "
+            f"{min_outlier_deviation_words!r}")
+    questions = [{
+        "id": item["id"],
+        "category": item["category"],
+        "difficulty": item.get("difficulty"),
+        "word_count": question_word_count(item.get("question", "")),
+    } for item in gold]
+
+    difficulty_order = {"easy": 0, "medium": 1, "hard": 2}
+    by_difficulty_questions = defaultdict(list)
+    by_category_questions = defaultdict(list)
+    for q in questions:
+        by_difficulty_questions[q["difficulty"]].append(q)
+        by_category_questions[q["category"]].append(q)
+
+    outliers = []
+    by_difficulty = {}
+    for diff in sorted(by_difficulty_questions,
+                       key=lambda d: (difficulty_order.get(d, 99),
+                                      str(d))):
+        qs = by_difficulty_questions[diff]
+        summary = _question_length_summary(qs)
+        lower_fence = (summary["q1_words"]
+                       - outlier_iqr_factor * summary["iqr_words"])
+        upper_fence = (summary["q3_words"]
+                       + outlier_iqr_factor * summary["iqr_words"])
+        summary["lower_fence_words"] = lower_fence
+        summary["upper_fence_words"] = upper_fence
+        outlier_ids = []
+        if len(qs) >= min_outlier_group_size:
+            for q in qs:
+                if abs(q["word_count"] - summary["median_words"]) \
+                        < min_outlier_deviation_words:
+                    continue
+                if q["word_count"] > upper_fence:
+                    kind = "long_for_difficulty"
+                elif q["word_count"] < lower_fence:
+                    kind = "short_for_difficulty"
+                else:
+                    continue
+                outlier_ids.append(q["id"])
+                outliers.append({
+                    "id": q["id"],
+                    "category": q["category"],
+                    "difficulty": diff,
+                    "word_count": q["word_count"],
+                    "kind": kind,
+                    "difficulty_median_words": summary["median_words"],
+                    "lower_fence_words": lower_fence,
+                    "upper_fence_words": upper_fence,
+                })
+        summary["outlier_ids"] = outlier_ids
+        by_difficulty[diff] = summary
+
+    ladder = [d for d in ("easy", "medium", "hard")
+              if d in by_difficulty]
+    if len(ladder) < 2:
+        increases = None
+    else:
+        means = [by_difficulty[d]["mean_words"] for d in ladder]
+        increases = all(later > earlier
+                        for earlier, later in zip(means, means[1:]))
+
+    return {
+        "outlier_iqr_factor": outlier_iqr_factor,
+        "min_outlier_group_size": min_outlier_group_size,
+        "min_outlier_deviation_words": min_outlier_deviation_words,
+        "total_questions": len(questions),
+        "overall": _question_length_summary(questions),
+        "by_difficulty": by_difficulty,
+        "by_category": {
+            cat: _question_length_summary(by_category_questions[cat])
+            for cat in sorted(by_category_questions)},
+        "mean_length_increases_with_difficulty": increases,
+        "outliers": outliers,
+        "outlier_count": len(outliers),
+        "long_outlier_count": sum(
+            1 for o in outliers if o["kind"] == "long_for_difficulty"),
+        "short_outlier_count": sum(
+            1 for o in outliers if o["kind"] == "short_for_difficulty"),
+        "questions": questions,
+    }
+
+
 def build_gold_duplicates(gold):
     """Groups of gold questions that measure the same thing twice.
 
@@ -1969,6 +2134,7 @@ def _run_single_seed(runs, seed, gold, calibrate_judge=True):
         "gold_complexity": build_gold_complexity(gold),
         "gold_construct_coverage": build_gold_construct_coverage(gold),
         "gold_answer_shape": build_gold_answer_shape(conn, gold, seed=seed),
+        "question_length_profile": build_question_length_profile(gold),
         "gold_degeneracy": build_gold_degeneracy(conn, gold, seed=seed),
         "split_half": build_split_half(
             gold, per_system["system_a"]["records"],
@@ -2893,6 +3059,100 @@ def render_report(res, failures_csv=None, repo_root=ROOT):
                 f"rows and columns, not only single values")
             L.append(f"Verdict: the gold set is **{verdict}**.")
         L.append("")
+    lengths = res.get("question_length_profile")
+    if lengths:
+        L.append("## Question-length profile\n")
+        L.append("Difficulty labels the SQL a question needs, but the "
+                 "wording carries part of the load. This profile "
+                 "counts words per gold question (a date or "
+                 "hyphenated term is one token) per difficulty and "
+                 "category, and flags **outlier-length** questions "
+                 "by Tukey fences within their own difficulty — "
+                 f"beyond Q1/Q3 ± {lengths['outlier_iqr_factor']:g} × "
+                 "IQR, at least "
+                 f"{lengths['min_outlier_deviation_words']:g} words "
+                 "from the difficulty median, in a difficulty with "
+                 f"at least {lengths['min_outlier_group_size']} "
+                 "questions. A flag means re-read the label, not "
+                 "relabel it: a date range legitimately takes more "
+                 "words than a plain count.\n")
+        if lengths["total_questions"] == 0:
+            L.append("No gold questions — there is no wording to "
+                     "profile.")
+        else:
+            L.append("| Difficulty | n | Mean words | Median | Q1 | "
+                     "Q3 | Min | Max | Outliers |")
+            L.append("|---|---|---|---|---|---|---|---|---|")
+            for diff, v in lengths["by_difficulty"].items():
+                flag = " ⚠" if v["outlier_ids"] else ""
+                L.append(f"| {diff} | {v['n']} | "
+                         f"{v['mean_words']:.2f} | "
+                         f"{v['median_words']:g} | {v['q1_words']:g} | "
+                         f"{v['q3_words']:g} | {v['min_words']} | "
+                         f"{v['max_words']} | "
+                         f"{len(v['outlier_ids'])}{flag} |")
+            L.append("")
+            L.append("| Category | n | Mean words | Median | Min | "
+                     "Max |")
+            L.append("|---|---|---|---|---|---|")
+            for cat, v in lengths["by_category"].items():
+                L.append(f"| {cat} | {v['n']} | "
+                         f"{v['mean_words']:.2f} | "
+                         f"{v['median_words']:g} | {v['min_words']} | "
+                         f"{v['max_words']} |")
+            L.append("")
+            overall = lengths["overall"]
+            distribution = ", ".join(
+                f"{words} words × {count}"
+                for words, count in
+                overall["word_count_counts"].items())
+            L.append(f"Overall: mean {overall['mean_words']:.2f} "
+                     f"words (median {overall['median_words']:g}, "
+                     f"range {overall['min_words']}–"
+                     f"{overall['max_words']}) over "
+                     f"{lengths['total_questions']} questions; "
+                     f"distribution: {distribution}.")
+            increases = lengths["mean_length_increases_with_difficulty"]
+            if increases is False:
+                ladder = ", ".join(
+                    f"{diff} "
+                    f"{lengths['by_difficulty'][diff]['mean_words']:.2f}"
+                    for diff in ("easy", "medium", "hard")
+                    if diff in lengths["by_difficulty"])
+                L.append(f"Mean length does not rise at every "
+                         f"difficulty step ({ladder} words), so "
+                         f"wording length alone does not track the "
+                         f"declared difficulty in this gold set.")
+            elif increases:
+                L.append("Mean length rises at every difficulty "
+                         "step, so longer wording broadly tracks "
+                         "harder labels in this gold set.")
+            if lengths["outliers"]:
+                L.append("Outlier-length questions to re-check "
+                         "against their difficulty labels: "
+                         + ", ".join(
+                             f"{o['id']} ({o['difficulty']}, "
+                             f"{o['category']}, {o['word_count']} "
+                             f"words vs difficulty median "
+                             f"{o['difficulty_median_words']:g}, "
+                             f"{'long' if o['kind'] == 'long_for_difficulty' else 'short'}"
+                             f" for its difficulty)"
+                             for o in lengths["outliers"]) + ".")
+            else:
+                L.append("No outlier-length questions — every "
+                         "question's wording sits within its "
+                         "difficulty's fences.")
+            verdict = (
+                f"{lengths['outlier_count']} outlier-length "
+                f"question(s) ({lengths['long_outlier_count']} long, "
+                f"{lengths['short_outlier_count']} short for their "
+                f"difficulty) — re-read those labels before trusting "
+                f"the per-difficulty split at face value"
+                if lengths["outliers"] else
+                "no outlier-length questions, so no difficulty "
+                "label is contradicted by its wording length alone")
+            L.append(f"Verdict: **{verdict}**.")
+        L.append("")
     dups = res.get("gold_duplicates")
     if dups:
         L.append("## Gold-set near-duplicates\n")
@@ -3513,6 +3773,14 @@ def main():
               f"({shape['scalar_share']:.1%})"
               + (" — SCALAR-DOMINATED" if shape["scalar_dominated"]
                  else ""))
+    lengths = res.get("question_length_profile")
+    if lengths and lengths["total_questions"]:
+        overall = lengths["overall"]
+        print(f"question length: mean {overall['mean_words']:.2f} "
+              f"words (median {overall['median_words']:g}, range "
+              f"{overall['min_words']}-{overall['max_words']}), "
+              f"{lengths['outlier_count']} outlier-length "
+              f"question(s) for their difficulty")
     degeneracy = res.get("gold_degeneracy_audit")
     if degeneracy:
         print(f"gold degeneracy audit: "

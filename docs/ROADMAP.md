@@ -121,7 +121,7 @@ commit with tests passing and the regression gate green.
       incorrect answers per system, so slow failures and fast wrong
       answers are visible next to the latency tail, in results.json
       and the report, with tests
-- [ ] Question-length profile: word-count distribution of the gold
+- [x] Question-length profile: word-count distribution of the gold
       questions per difficulty and category, flagging outlier-length
       questions whose wording may not match their difficulty label,
       in results.json and the report, with tests
