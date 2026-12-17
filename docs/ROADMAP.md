@@ -125,7 +125,7 @@ commit with tests passing and the regression gate green.
       questions per difficulty and category, flagging outlier-length
       questions whose wording may not match their difficulty label,
       in results.json and the report, with tests
-- [ ] Paired effect size: Cohen's h and the discordant-pair odds
+- [x] Paired effect size: Cohen's h and the discordant-pair odds
       ratio for the B − A difference, so the size of the improvement
       is readable next to its p-value and bootstrap CI, in
       results.json and the report, with tests

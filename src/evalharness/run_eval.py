@@ -34,7 +34,8 @@ from .failures import write_failures_csv
 from .judge import DISAGREEMENT_PATTERNS, calibrate
 from .metrics import (_where_conjuncts, canonicalise_sql, evaluate_system,
                      execute, normalise_sql)
-from .stats import (bootstrap_ci, bootstrap_diff_ci, mcnemar, percentile,
+from .stats import (bootstrap_ci, bootstrap_diff_ci, mcnemar,
+                    paired_effect_size, percentile,
                     sample_size_for_difference, wilson_interval)
 from .systems import SYSTEMS
 from .validate import validate_gold, validate_labels
@@ -2115,6 +2116,9 @@ def _run_single_seed(runs, seed, gold, calibrate_judge=True):
                 - per_system["system_a"]["execution_accuracy"]),
             "difference_bootstrap_95ci": diff_ci,
             "mcnemar": mc,
+            # How big the difference is, next to whether it is real:
+            # Cohen's h and the discordant-pair odds ratio.
+            "effect_size": paired_effect_size(a_flags, b_flags),
             "win_loss": build_win_loss(
                 per_system["system_a"]["records"],
                 per_system["system_b"]["records"]),
@@ -2349,6 +2353,32 @@ def render_report(res, failures_csv=None, repo_root=ROOT):
     mc = cmp_["mcnemar"]
     L.append(f"- McNemar's test (paired, same questions): b = {mc['b']} (A wrong, B right), "
              f"c = {mc['c']} (A right, B wrong), p = {mc['p_value']:.4g}")
+    es = cmp_.get("effect_size")
+    if es:
+        L.append(f"- Effect size: Cohen's h = **{es['cohens_h']:+.3f}** "
+                 f"({es['cohens_h_magnitude']} by Cohen's rough 0.2 / 0.5 / "
+                 f"0.8 conventions). The p-value above says whether the "
+                 f"difference is distinguishable from noise; h says how "
+                 f"big it is, on an arcsine scale that stays comparable "
+                 f"across baselines where a raw percentage-point gap "
+                 f"does not.")
+        odds = es["discordant_odds_ratio"]
+        if odds is not None:
+            L.append(f"- Discordant-pair odds ratio (b/c): **{odds:.2f}** — "
+                     f"for every question only A gets right, B alone gets "
+                     f"{odds:.2f} right.")
+        elif es["b_only"]:
+            L.append(f"- Discordant-pair odds ratio (b/c): **∞** "
+                     f"(b = {es['b_only']}, c = 0 — B wins every discordant "
+                     f"question, so the raw ratio divides by zero; the "
+                     f"Haldane–Anscombe corrected estimate "
+                     f"(b + 0.5)/(c + 0.5) is "
+                     f"{es['discordant_odds_ratio_corrected']:.1f}).")
+        else:
+            L.append("- Discordant-pair odds ratio (b/c): undefined — "
+                     "there are no discordant questions, so the systems "
+                     "agree on every question and the ratio carries no "
+                     "information.")
     verdict = ("statistically significant at the 5% level"
                if mc["p_value"] < 0.05 else "not significant at the 5% level")
     L.append(f"- Verdict: the difference is **{verdict}**.")
@@ -3740,6 +3770,14 @@ def main():
                   f"{_signed_ms_cell(outcome['incorrect_minus_correct_mean_ms'])})")
     mc = res["comparison"]["mcnemar"]
     print(f"McNemar: b={mc['b']} c={mc['c']} p={mc['p_value']:.4g}")
+    es = res["comparison"].get("effect_size")
+    if es:
+        odds = es["discordant_odds_ratio"]
+        odds_text = (f"{odds:.2f}" if odds is not None else
+                     "inf (c=0)" if es["b_only"] else "undefined")
+        print(f"Effect size: Cohen's h={es['cohens_h']:+.3f} "
+              f"({es['cohens_h_magnitude']}), discordant-pair odds "
+              f"ratio={odds_text}")
     strat = res.get("stratified_accuracy")
     if strat:
         print(f"stratified accuracy (equal-weight by difficulty): "

@@ -113,6 +113,14 @@ Principles:
   carries the full per-question win/loss table (both correct, both wrong,
   A only, B only, discordant questions first), so every discordant count
   traces to named questions.
+- **Paired effect size** next to the p-value, because significance is
+  not size: Cohen's h (the arcsine-transformed accuracy difference,
+  signed B − A, comparable across baselines where a raw
+  percentage-point gap is not) and the discordant-pair odds ratio
+  b/c. A clean sweep (c = 0) makes the raw ratio infinite, so the
+  report says so and carries a Haldane–Anscombe corrected estimate
+  (b + 0.5)/(c + 0.5) instead of printing a bare ∞ into
+  `results.json`.
 - **Sample-size estimator** (normal approximation for two proportions) so
   "how many gold questions do we need to detect a 5-point improvement?"
   has a number, not a shrug.

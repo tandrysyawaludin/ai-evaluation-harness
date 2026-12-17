@@ -1,7 +1,7 @@
 """Statistics for evaluation: evals are experiments.
 
-Wilson intervals, seeded bootstrap CIs, McNemar's paired test, and a
-sample-size estimator — all standard library.
+Wilson intervals, seeded bootstrap CIs, McNemar's paired test, paired
+effect sizes, and a sample-size estimator — all standard library.
 """
 import math
 import random
@@ -75,6 +75,63 @@ def mcnemar(a_correct, b_correct):
     # chi-square with 1 df survival function via erfc
     p = math.erfc(math.sqrt(stat / 2))
     return {"b": b, "c": c, "statistic": stat, "p_value": p}
+
+
+def paired_effect_size(a_correct, b_correct):
+    """Effect size for the paired B − A accuracy difference.
+
+    A p-value says whether a difference is distinguishable from noise;
+    it does not say how big the difference is. Two complementary sizes:
+
+    - Cohen's h: the arcsine-transformed difference of the two
+      accuracies, 2·asin(√p_b) − 2·asin(√p_a), signed so positive
+      means B is better. The transform stabilises the variance, so h
+      is comparable across baselines where a raw percentage-point gap
+      is not (50% → 60% and 90% → 100% are both +10pp, but the second
+      is the larger effect). Magnitude uses Cohen's rough conventions:
+      |h| < 0.2 negligible, < 0.5 small, < 0.8 medium, otherwise large.
+    - The discordant-pair odds ratio b/c, where b counts questions
+      only B got right and c questions only A got right (McNemar's
+      b and c): for every question A alone wins, B alone wins this
+      many. It is None when c is 0 — the raw ratio would divide by
+      zero (or be 0/0 when there are no discordant questions at
+      all) — and a Haldane–Anscombe corrected estimate
+      (b + 0.5)/(c + 0.5) is carried alongside so a clean sweep
+      still has a finite, auditable number; the corrected estimate
+      is None only when there are no discordant questions, where
+      the odds ratio carries no information at all.
+
+    Returns a JSON-serialisable dict (no infinities): n, accuracy_a,
+    accuracy_b, cohens_h, cohens_h_magnitude, b_only, a_only,
+    discordant_odds_ratio, discordant_odds_ratio_corrected.
+    """
+    if len(a_correct) != len(b_correct):
+        raise ValueError(
+            "cannot compute paired effect size: outcome counts differ "
+            f"({len(a_correct)} vs {len(b_correct)})")
+    n = len(a_correct)
+    accuracy_a = sum(1 for a in a_correct if a) / n if n else 0.0
+    accuracy_b = sum(1 for b in b_correct if b) / n if n else 0.0
+    h = (2 * math.asin(math.sqrt(accuracy_b))
+         - 2 * math.asin(math.sqrt(accuracy_a)))
+    magnitude = ("negligible" if abs(h) < 0.2 else
+                 "small" if abs(h) < 0.5 else
+                 "medium" if abs(h) < 0.8 else "large")
+    b_only = sum(1 for a, b in zip(a_correct, b_correct) if not a and b)
+    a_only = sum(1 for a, b in zip(a_correct, b_correct) if a and not b)
+    return {
+        "n": n,
+        "accuracy_a": accuracy_a,
+        "accuracy_b": accuracy_b,
+        "cohens_h": h,
+        "cohens_h_magnitude": magnitude,
+        "b_only": b_only,
+        "a_only": a_only,
+        "discordant_odds_ratio": (b_only / a_only if a_only else None),
+        "discordant_odds_ratio_corrected": (
+            (b_only + 0.5) / (a_only + 0.5)
+            if b_only + a_only else None),
+    }
 
 
 def percentile(values, q):
