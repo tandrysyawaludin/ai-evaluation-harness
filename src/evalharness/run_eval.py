@@ -1235,6 +1235,95 @@ def build_gold_construct_coverage(gold, thin_threshold=3):
     }
 
 
+def build_per_construct_accuracy(gold, records_a, records_b,
+                                 thin_threshold=3):
+    """Execution accuracy on the questions exercising each construct.
+
+    Construct coverage counts how many gold questions use each SQL
+    construct; it does not say whether either system can actually
+    write that construct. This is the accuracy version: for each
+    construct in SQL_CONSTRUCTS, the questions whose gold SQL uses
+    it, and each system's accuracy on exactly those questions, with
+    a Wilson 95% CI — a construct carried by three questions can
+    show 100% while meaning almost nothing, and the interval says
+    so. The B − A difference per construct shows where the
+    improvement actually lives: a gain concentrated in JOIN
+    questions is a join fix, not a general improvement.
+
+    Constructs overlap — one question can carry WHERE, JOIN and an
+    aggregate at once — so the per-construct counts sum to more
+    than the gold-set size and the accuracies are readings on
+    overlapping subsets, not a partition. Absent constructs (no
+    gold question uses them) carry n = 0 and None accuracies: the
+    capability is unmeasured, and None says that where 0% would
+    claim the systems fail at it. Thin constructs (fewer than
+    `thin_threshold` questions) are flagged with the same status
+    vocabulary as construct coverage. Constructs keep the
+    SQL_CONSTRUCTS defined order, so the table reads clause by
+    clause rather than reshuffling as counts change. Records must
+    align with gold by id, as in build_per_category. Under
+    `--category` the table describes the filtered subset actually
+    run.
+    """
+    if len(records_a) != len(records_b) or len(records_a) != len(gold):
+        raise ValueError(
+            "cannot build per-construct accuracy: gold and record "
+            f"counts differ ({len(gold)} gold, {len(records_a)} system_a, "
+            f"{len(records_b)} system_b)")
+    for item, ra, rb in zip(gold, records_a, records_b):
+        if ra["id"] != item["id"] or rb["id"] != item["id"]:
+            raise ValueError(
+                "cannot build per-construct accuracy: record ids "
+                f"misaligned with gold ({item['id']} vs {ra['id']} / "
+                f"{rb['id']})")
+    tallies = {key: {"n": 0, "a": 0, "b": 0}
+               for key, _label, _p in SQL_CONSTRUCTS}
+    for item, ra, rb in zip(gold, records_a, records_b):
+        for key in detect_sql_constructs(item.get("gold_sql", "")):
+            t = tallies[key]
+            t["n"] += 1
+            t["a"] += int(ra["execution_correct"])
+            t["b"] += int(rb["execution_correct"])
+    total = len(gold)
+    constructs = {}
+    for key, label, _pattern in SQL_CONSTRUCTS:
+        t = tallies[key]
+        n = t["n"]
+        if n == 0:
+            status = "absent"
+        elif n < thin_threshold:
+            status = "thin"
+        else:
+            status = "covered"
+        constructs[key] = {
+            "label": label,
+            "n": n,
+            "share": n / total if total else 0.0,
+            "status": status,
+            "system_a_correct": t["a"],
+            "system_b_correct": t["b"],
+            "system_a_accuracy": t["a"] / n if n else None,
+            "system_b_accuracy": t["b"] / n if n else None,
+            "system_a_wilson_95ci": (wilson_interval(t["a"], n)
+                                     if n else None),
+            "system_b_wilson_95ci": (wilson_interval(t["b"], n)
+                                     if n else None),
+            "difference_b_minus_a": ((t["b"] - t["a"]) / n
+                                     if n else None),
+        }
+    return {
+        "thin_threshold": thin_threshold,
+        "total_questions": total,
+        "construct_count": len(SQL_CONSTRUCTS),
+        "absent_constructs": [key for key, v in constructs.items()
+                              if v["status"] == "absent"],
+        "thin_constructs": [{"construct": key, "count": v["n"]}
+                            for key, v in constructs.items()
+                            if v["status"] == "thin"],
+        "constructs": constructs,
+    }
+
+
 # Gold answer shapes, in report order. The shapes are mutually
 # exclusive: a scalar is not also counted as single-row, so the four
 # counts always sum to the gold-set size.
@@ -2137,6 +2226,9 @@ def _run_single_seed(runs, seed, gold, calibrate_judge=True):
         "gold_duplicates": build_gold_duplicates(gold),
         "gold_complexity": build_gold_complexity(gold),
         "gold_construct_coverage": build_gold_construct_coverage(gold),
+        "per_construct_accuracy": build_per_construct_accuracy(
+            gold, per_system["system_a"]["records"],
+            per_system["system_b"]["records"]),
         "gold_answer_shape": build_gold_answer_shape(conn, gold, seed=seed),
         "question_length_profile": build_question_length_profile(gold),
         "gold_degeneracy": build_gold_degeneracy(conn, gold, seed=seed),
@@ -3026,6 +3118,62 @@ def render_report(res, failures_csv=None, repo_root=ROOT):
                 L.append("Every construct is exercised — no SQL "
                          "capability in the list is unmeasured.")
         L.append("")
+    per_construct = res.get("per_construct_accuracy")
+    if per_construct:
+        L.append("## Per-construct accuracy\n")
+        L.append("Construct coverage above counts the questions "
+                 "exercising each construct; this says whether the "
+                 "systems can write it. Each row is the accuracy on "
+                 "exactly the questions whose gold SQL uses that "
+                 "construct, with a Wilson 95% CI — a construct "
+                 "carried by a handful of questions can show 100% "
+                 "while meaning almost nothing. Constructs overlap "
+                 "(one question can carry WHERE, JOIN and an "
+                 "aggregate at once), so the rows are readings on "
+                 "overlapping subsets, not a partition of the gold "
+                 "set. **Absent** rows are unmeasured capabilities, "
+                 "not failures; **thin** rows (fewer than "
+                 f"{per_construct['thin_threshold']} questions) rest "
+                 "on too little to read.\n")
+        if per_construct["total_questions"] == 0:
+            L.append("No gold questions — no construct accuracy to "
+                     "report.")
+        else:
+            L.append("| Construct | n | system_a | 95% Wilson CI | "
+                     "system_b | 95% Wilson CI | B − A | Status |")
+            L.append("|---|---|---|---|---|---|---|---|")
+            for v in per_construct["constructs"].values():
+                flag = " ⚠" if v["status"] != "covered" else ""
+                if v["n"] == 0:
+                    L.append(f"| {v['label']} | 0 | — | — | — | — | — "
+                             f"| {v['status']}{flag} |")
+                else:
+                    L.append(
+                        f"| {v['label']} | {v['n']} "
+                        f"| {v['system_a_accuracy']:.1%} "
+                        f"({v['system_a_correct']}/{v['n']}) "
+                        f"| {_wilson_cell(v['system_a_wilson_95ci'])} "
+                        f"| {v['system_b_accuracy']:.1%} "
+                        f"({v['system_b_correct']}/{v['n']}) "
+                        f"| {_wilson_cell(v['system_b_wilson_95ci'])} "
+                        f"| {v['difference_b_minus_a']:+.1%} "
+                        f"| {v['status']}{flag} |")
+            L.append("")
+            absent = [per_construct["constructs"][key]["label"]
+                      for key in per_construct["absent_constructs"]]
+            thin = [f"{per_construct['constructs'][t['construct']]['label']} "
+                    f"({t['count']})"
+                    for t in per_construct["thin_constructs"]]
+            if absent:
+                L.append("Absent — no accuracy exists to report: "
+                         + ", ".join(absent) + ".")
+            if thin:
+                L.append("Thin — read the interval, not the "
+                         "percentage: " + ", ".join(thin) + ".")
+            if not absent and not thin:
+                L.append("Every construct carries enough questions "
+                         "for its accuracy row to mean something.")
+        L.append("")
     shape = res.get("gold_answer_shape")
     if shape:
         L.append("## Gold answer-shape profile\n")
@@ -3811,6 +3959,20 @@ def main():
               f"({shape['scalar_share']:.1%})"
               + (" — SCALAR-DOMINATED" if shape["scalar_dominated"]
                  else ""))
+    per_construct = res.get("per_construct_accuracy")
+    if per_construct and per_construct["total_questions"]:
+        covered = [v for v in per_construct["constructs"].values()
+                   if v["status"] == "covered"]
+        weakest = (min(covered, key=lambda v: v["system_a_accuracy"])
+                   if covered else None)
+        print(f"per-construct accuracy: "
+              f"{len(per_construct['absent_constructs'])} absent, "
+              f"{len(per_construct['thin_constructs'])} thin"
+              + (f"; weakest covered construct for system_a is "
+                 f"{weakest['label']} at "
+                 f"{weakest['system_a_accuracy']:.1%} "
+                 f"({weakest['system_a_correct']}/{weakest['n']})"
+                 if weakest else ""))
     lengths = res.get("question_length_profile")
     if lengths and lengths["total_questions"]:
         overall = lengths["overall"]

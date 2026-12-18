@@ -1,6 +1,6 @@
 # Evaluation Report — Brokerage Text-to-SQL Agent
 
-Provenance: gold set `data/gold.jsonl` SHA-256 `e383917514ff10694b673f614d892910917f107176e181c710611bc8b9cc8ea1` · harness commit `f869b7e3f786211532181d438543d9ef2579811b` — ⚠ working tree had uncommitted changes
+Provenance: gold set `data/gold.jsonl` SHA-256 `e383917514ff10694b673f614d892910917f107176e181c710611bc8b9cc8ea1` · harness commit `df5bcfb8c317e9f7596a35ce0b5e1c865b976b29` — ⚠ working tree had uncommitted changes
 
 Gold set: **65 questions** · DB seed: 42 · Runs per system: 3
 
@@ -184,19 +184,19 @@ Reading: a question degenerate under every seed needs fixing in the gold set or 
 
 | System | Mean | Mean 95% bootstrap CI | p95 | p99 | Max |
 |---|---|---|---|---|---|
-| system_a | 0.03 ms | [0.01, 0.07] ms | 0.02 ms | 1.00 ms | 1.00 ms |
-| system_b | 0.01 ms | [0.01, 0.01] ms | 0.02 ms | 0.04 ms | 0.04 ms |
+| system_a | 0.03 ms | [0.01, 0.08] ms | 0.03 ms | 1.20 ms | 1.20 ms |
+| system_b | 0.01 ms | [0.01, 0.01] ms | 0.01 ms | 0.07 ms | 0.07 ms |
 
 The p99 and maximum are the tail profile: p95 covers the slowest 5% of questions, p99 the slowest 1%, and the maximum is the single slowest question, so a good mean cannot hide a bad tail. The slowest questions behind each tail:
 
-- system_a slowest: q001 (count_total, easy, 1.00 ms), q062 (count_by_date_range, medium, 0.05 ms), q015 (sum_quantity_by_symbol, easy, 0.02 ms), q002 (count_total, easy, 0.02 ms), q006 (count_by_side, easy, 0.02 ms).
-- system_b slowest: q001 (count_total, easy, 0.04 ms), q022 (sum_value_by_symbol, hard, 0.03 ms), q005 (count_by_side, easy, 0.02 ms), q043 (sum_value_by_side, easy, 0.02 ms), q004 (count_total, easy, 0.02 ms).
+- system_a slowest: q001 (count_total, easy, 1.20 ms), q019 (sum_value_by_symbol, hard, 0.03 ms), q049 (avg_quantity_by_side, easy, 0.03 ms), q018 (sum_quantity_by_symbol, easy, 0.03 ms), q048 (avg_quantity, easy, 0.02 ms).
+- system_b slowest: q057 (count_by_date_range, easy, 0.07 ms), q001 (count_total, easy, 0.04 ms), q002 (count_total, easy, 0.02 ms), q005 (count_by_side, easy, 0.01 ms), q003 (count_total, easy, 0.01 ms).
 
 Latency by outcome — the same latencies split by whether the answer was correct, so slow failures and fast wrong answers are visible next to the tail. A positive difference means incorrect answers are slower than correct ones; "—" means that outcome never happened, so there is no latency for it (not a 0 ms latency).
 
 | System | Correct n | Correct mean | Correct median | Incorrect n | Incorrect mean | Incorrect median | Mean diff (incorrect − correct) | Median diff (incorrect − correct) |
 |---|---|---|---|---|---|---|---|---|
-| system_a | 29 | 0.04 ms | 0.01 ms | 36 | 0.01 ms | 0.01 ms | -0.03 ms | +0.00 ms |
+| system_a | 29 | 0.05 ms | 0.01 ms | 36 | 0.01 ms | 0.01 ms | -0.04 ms | +0.00 ms |
 | system_b | 65 | 0.01 ms | 0.01 ms | 0 | — | — | — | — |
 
 Reading: incorrect answers much slower than correct ones mean the system spends its time budget on questions it still gets wrong; incorrect answers much faster can mean it gives up or guesses quickly on the hard questions instead of working on them. Read the median next to the mean — a mean gap with no median gap is a few very slow failures, not a typical failure being slow.
@@ -429,6 +429,31 @@ Category balance does not say what SQL a system must be able to write. This prof
 7 of 15 constructs are covered by at least 3 of the 65 gold questions.
 Absent — unmeasured by this gold set: CASE expression, HAVING, IN list, IS NULL, LIKE, subquery, UNION.
 Thin: DISTINCT (2).
+
+## Per-construct accuracy
+
+Construct coverage above counts the questions exercising each construct; this says whether the systems can write it. Each row is the accuracy on exactly the questions whose gold SQL uses that construct, with a Wilson 95% CI — a construct carried by a handful of questions can show 100% while meaning almost nothing. Constructs overlap (one question can carry WHERE, JOIN and an aggregate at once), so the rows are readings on overlapping subsets, not a partition of the gold set. **Absent** rows are unmeasured capabilities, not failures; **thin** rows (fewer than 3 questions) rest on too little to read.
+
+| Construct | n | system_a | 95% Wilson CI | system_b | 95% Wilson CI | B − A | Status |
+|---|---|---|---|---|---|---|---|
+| WHERE clause | 54 | 33.3% (18/54) | [0.222, 0.466] | 100.0% (54/54) | [0.934, 1.000] | +66.7% | covered |
+| JOIN | 6 | 0.0% (0/6) | [0.000, 0.390] | 100.0% (6/6) | [0.610, 1.000] | +100.0% | covered |
+| aggregate function | 65 | 44.6% (29/65) | [0.332, 0.567] | 100.0% (65/65) | [0.944, 1.000] | +55.4% | covered |
+| DISTINCT | 2 | 100.0% (2/2) | [0.342, 1.000] | 100.0% (2/2) | [0.342, 1.000] | +0.0% | thin ⚠ |
+| GROUP BY | 3 | 100.0% (3/3) | [0.438, 1.000] | 100.0% (3/3) | [0.438, 1.000] | +0.0% | covered |
+| HAVING | 0 | — | — | — | — | — | absent ⚠ |
+| ORDER BY | 3 | 100.0% (3/3) | [0.438, 1.000] | 100.0% (3/3) | [0.438, 1.000] | +0.0% | covered |
+| LIMIT | 3 | 100.0% (3/3) | [0.438, 1.000] | 100.0% (3/3) | [0.438, 1.000] | +0.0% | covered |
+| BETWEEN | 10 | 0.0% (0/10) | [0.000, 0.278] | 100.0% (10/10) | [0.722, 1.000] | +100.0% | covered |
+| IN list | 0 | — | — | — | — | — | absent ⚠ |
+| LIKE | 0 | — | — | — | — | — | absent ⚠ |
+| IS NULL | 0 | — | — | — | — | — | absent ⚠ |
+| CASE expression | 0 | — | — | — | — | — | absent ⚠ |
+| subquery | 0 | — | — | — | — | — | absent ⚠ |
+| UNION | 0 | — | — | — | — | — | absent ⚠ |
+
+Absent — no accuracy exists to report: HAVING, IN list, LIKE, IS NULL, CASE expression, subquery, UNION.
+Thin — read the interval, not the percentage: DISTINCT (2).
 
 ## Gold answer-shape profile
 

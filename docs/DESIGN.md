@@ -29,7 +29,14 @@ Principles:
   over the gold SQL — WHERE, JOIN, GROUP BY, HAVING, subqueries, CASE
   and the rest — flagging constructs no gold query exercises as
   absent: those capabilities are unmeasured by the headline, however
-  balanced the categories look. Construct coverage still does not say
+  balanced the categories look. Coverage counts questions, not
+  capability, so the report also gives per-construct accuracy: each
+  system's accuracy, with a Wilson interval, on exactly the questions
+  whose gold SQL uses that construct — where the B − A gain lives
+  (JOIN questions, say) is visible there, absent constructs carry no
+  accuracy at all rather than a misleading 0%, and the rows overlap
+  because one question exercises several constructs at once.
+  Construct coverage still does not say
   what result a system must return, so the report also profiles the
   gold answer shapes on the primary seed — empty, scalar, single-row
   and multi-row, with column counts per category — flagging a set at

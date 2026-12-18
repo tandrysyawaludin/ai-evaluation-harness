@@ -129,6 +129,25 @@ commit with tests passing and the regression gate green.
       ratio for the B − A difference, so the size of the improvement
       is readable next to its p-value and bootstrap CI, in
       results.json and the report, with tests
+- [x] Per-construct accuracy: execution accuracy per system on the
+      questions whose gold SQL uses each construct (JOIN / GROUP BY /
+      BETWEEN and the rest), with Wilson 95% CIs, so a capability
+      weakness is visible where construct coverage only counted
+      questions, in results.json and the report, with tests
+- [ ] Worst-group accuracy: the lowest per-category and
+      per-difficulty accuracy per system next to the headline, so a
+      strong average cannot hide a broken group, in results.json
+      and the report, with tests
+- [ ] Bootstrap CI for Cohen's h: paired resampling interval for the
+      effect size, so its precision is readable next to the
+      difference CI, in results.json and the report, with tests
+- [ ] Candidate-vs-gold SQL complexity delta: joins / filters /
+      aggregates of each system's SQL against the gold SQL, split
+      by correct vs incorrect, so over- and under-built queries are
+      visible, in results.json and the report, with tests
+- [ ] Per-category McNemar tests with Holm–Bonferroni correction:
+      paired p-values per category, corrected for testing many
+      categories at once, in results.json and the report, with tests
 
 ## Done
 
