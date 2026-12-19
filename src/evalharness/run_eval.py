@@ -1924,6 +1924,104 @@ def build_stratified_accuracy(per_difficulty):
     }
 
 
+def build_worst_group_accuracy(per_category, per_difficulty,
+                               thin_threshold=3):
+    """Worst-group accuracy: each system's lowest per-category and
+    per-difficulty accuracy, next to its headline.
+
+    The headline is an average, and an average can look healthy
+    while one kind of question is completely broken — 90% overall
+    with 0% on date ranges is a system that cannot do date ranges,
+    not a system that is 90% done. The per-category and
+    per-difficulty tables already contain that fact, but buried in
+    twenty rows; this pulls the minimum of each table up next to
+    the headline, with the gap between the two, so the weakest
+    group is read at the same time as the average it drags on.
+
+    `per_category` and `per_difficulty` are the breakdowns built by
+    build_per_category and build_per_difficulty. The headline is
+    recomputed from the category counts (correct over n), so it can
+    never disagree with the tables it summarises; the difficulty
+    breakdown must cover the same questions, and a mismatch raises
+    rather than silently summarising two different gold sets.
+
+    Ties at the minimum are common — several categories at 0%, or
+    every category at 100% for a perfect system — so the worst
+    group is the tied group with the largest n (the minimum backed
+    by the most evidence: 0/10 says more than 0/1), breaking any
+    remaining tie by breakdown order, and every tied group is
+    listed so "the worst category" is never mistaken for the only
+    broken one. Each worst group carries its Wilson interval from
+    the breakdown and a thin flag when n is below `thin_threshold`,
+    because a minimum over many small groups is partly a
+    small-sample artefact and the reader should see that. The
+    single worst group across both kinds follows the same rule,
+    preferring the category on an exact tie. An empty breakdown
+    has no headline and no worst group: None, never a fake 0%.
+    """
+    def totals(breakdown, name):
+        return (sum(v["n"] for v in breakdown.values()),
+                sum(v[f"{name}_correct"] for v in breakdown.values()))
+
+    for name in ("system_a", "system_b"):
+        if totals(per_category, name) != totals(per_difficulty, name):
+            raise ValueError(
+                "cannot build worst-group accuracy: per-category and "
+                f"per-difficulty breakdowns disagree for {name} "
+                f"({totals(per_category, name)} vs "
+                f"{totals(per_difficulty, name)})")
+
+    def worst(breakdown, name, headline):
+        if not breakdown:
+            return None
+        lowest = min(v[f"{name}_accuracy"] for v in breakdown.values())
+        tied = [group for group, v in breakdown.items()
+                if v[f"{name}_accuracy"] == lowest]
+        # Largest n first; breakdown order breaks any remaining tie.
+        group = max(tied, key=lambda g: breakdown[g]["n"])
+        v = breakdown[group]
+        return {
+            "group": group,
+            "n": v["n"],
+            "correct": v[f"{name}_correct"],
+            "accuracy": v[f"{name}_accuracy"],
+            "wilson_95ci": list(v[f"{name}_wilson_95ci"]),
+            "gap_below_headline": headline - v[f"{name}_accuracy"],
+            "thin": v["n"] < thin_threshold,
+            "tied_groups": tied,
+            "tie_count": len(tied),
+        }
+
+    systems = {}
+    for name in ("system_a", "system_b"):
+        n, correct = totals(per_category, name)
+        headline = correct / n if n else None
+        worst_category = worst(per_category, name, headline)
+        worst_difficulty = worst(per_difficulty, name, headline)
+        candidates = [dict(w, kind=kind) for kind, w in
+                      (("category", worst_category),
+                       ("difficulty", worst_difficulty)) if w]
+        # Lowest accuracy, then largest n; category wins an exact
+        # tie because it is considered first and min is stable.
+        worst_group = (min(candidates,
+                           key=lambda w: (w["accuracy"], -w["n"]))
+                       if candidates else None)
+        systems[name] = {
+            "headline_n": n,
+            "headline_correct": correct,
+            "headline_accuracy": headline,
+            "worst_category": worst_category,
+            "worst_difficulty": worst_difficulty,
+            "worst_group": worst_group,
+        }
+    return {
+        "thin_threshold": thin_threshold,
+        "category_count": len(per_category),
+        "difficulty_count": len(per_difficulty),
+        "systems": systems,
+    }
+
+
 def _leave_one_out_series(values, ids):
     """Sensitivity of a per-question mean to dropping one question.
 
@@ -2216,6 +2314,8 @@ def _run_single_seed(runs, seed, gold, calibrate_judge=True):
         "per_category": categories,
         "per_difficulty": difficulties,
         "stratified_accuracy": stratified,
+        "worst_group_accuracy": build_worst_group_accuracy(
+            categories, difficulties),
         "leave_one_out": leave_one_out,
         "difficulty_monotonicity": build_difficulty_monotonicity(difficulties),
         "observed_difficulty": build_observed_difficulty(
@@ -2437,6 +2537,67 @@ def render_report(res, failures_csv=None, repo_root=ROOT):
                  f"{cmp_['accuracy_difference_b_minus_a']:+.1%} overall. "
                  f"When the two disagree, the stratified number is the one "
                  f"that survives rebalancing the gold set.")
+        L.append("")
+    worst = res.get("worst_group_accuracy")
+    if worst:
+        L.append("## Worst-group accuracy\n")
+        L.append("The headline is an average, and an average can look "
+                 "healthy while one kind of question is completely "
+                 "broken. This is each system's lowest per-category and "
+                 "per-difficulty accuracy next to that headline, with "
+                 "the gap between them. Where several groups tie at "
+                 "the minimum, the one shown is the largest — the "
+                 "minimum backed by the most evidence — and every tied "
+                 "group is named below the table. A worst group under "
+                 f"{worst['thin_threshold']} questions is flagged thin: "
+                 "a minimum over many small groups is partly a "
+                 "small-sample artefact, which is also why each cell "
+                 "carries its Wilson interval.\n")
+        L.append("| System | Headline | Worst category | Worst difficulty |")
+        L.append("|---|---|---|---|")
+
+        def worst_cell(w):
+            if w is None:
+                return "—"
+            # A zero gap would format as "-0.0%"; it is not below
+            # the headline at all.
+            vs_headline = (-w["gap_below_headline"]
+                           if w["gap_below_headline"] else 0.0)
+            cell = (f"{w['group']} — {w['accuracy']:.1%} "
+                    f"({w['correct']}/{w['n']}), Wilson CI "
+                    f"[{w['wilson_95ci'][0]:.3f}, {w['wilson_95ci'][1]:.3f}], "
+                    f"{vs_headline:+.1%} vs headline")
+            if w["thin"]:
+                cell += " ⚠ thin"
+            return cell
+
+        for name in ("system_a", "system_b"):
+            s = worst["systems"][name]
+            headline = (f"{s['headline_accuracy']:.1%} "
+                        f"({s['headline_correct']}/{s['headline_n']})"
+                        if s["headline_accuracy"] is not None else "—")
+            L.append(f"| {name} | {headline} | "
+                     f"{worst_cell(s['worst_category'])} | "
+                     f"{worst_cell(s['worst_difficulty'])} |")
+        L.append("")
+        for name in ("system_a", "system_b"):
+            s = worst["systems"][name]
+            for kind in ("category", "difficulty"):
+                w = s[f"worst_{kind}"]
+                if w and w["tie_count"] > 1:
+                    L.append(f"- {name}'s worst {kind} accuracy "
+                             f"({w['accuracy']:.1%}) is tied across "
+                             f"{w['tie_count']} "
+                             f"{'categories' if kind == 'category' else 'difficulties'}: "
+                             f"{', '.join(w['tied_groups'])}.")
+            group = s["worst_group"]
+            if group:
+                L.append(f"- {name}'s single worst group is the "
+                         f"{group['kind']} {group['group']} at "
+                         f"{group['accuracy']:.1%} "
+                         f"({group['correct']}/{group['n']}), "
+                         f"{group['gap_below_headline']:.1%} below its "
+                         f"headline.")
         L.append("")
     L.append("## Is the improvement real? (paired comparison)\n")
     L.append(f"- Accuracy difference (B − A): **{cmp_['accuracy_difference_b_minus_a']:+.1%}**, "
@@ -3932,6 +4093,23 @@ def main():
               f"system_a {strat['system_a_stratified_accuracy']:.1%}, "
               f"system_b {strat['system_b_stratified_accuracy']:.1%} "
               f"(B-A {strat['stratified_difference_b_minus_a']:+.1%})")
+    worst = res.get("worst_group_accuracy")
+    if worst:
+        parts = []
+        for name in ("system_a", "system_b"):
+            s = worst["systems"][name]
+            group = s["worst_group"]
+            if group:
+                parts.append(
+                    f"{name} {group['kind']} {group['group']} "
+                    f"{group['accuracy']:.1%} "
+                    f"({group['correct']}/{group['n']}, "
+                    f"{group['gap_below_headline']:.1%} below headline"
+                    + (f", tied across {group['tie_count']} groups"
+                       if group["tie_count"] > 1 else "")
+                    + ")")
+        if parts:
+            print("worst-group accuracy: " + "; ".join(parts))
     sens = res.get("seed_sensitivity")
     if sens:
         for seed in sens["seeds"]:

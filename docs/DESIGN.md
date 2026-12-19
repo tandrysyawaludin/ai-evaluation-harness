@@ -19,6 +19,13 @@ Principles:
   against data over questions graded by taste.
 - **Stratified, not just large.** Report accuracy per category; an aggregate
   can hide a system that is perfect on counts and broken on filters.
+  The minimum of those tables is therefore pulled up next to the
+  headline as worst-group accuracy — each system's lowest
+  per-category and per-difficulty accuracy with its Wilson interval
+  and the gap below the headline, ties at the minimum broken toward
+  the largest group with every tied group named, and a worst group
+  under three questions flagged thin — so a strong average cannot
+  hide a broken group in the twentieth row of a table.
   Stratification only helps if no one category carries the set by
   volume, so the report also profiles category concentration: the
   largest category's share, the Shannon entropy of the shares, and

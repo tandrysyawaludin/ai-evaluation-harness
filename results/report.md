@@ -1,6 +1,6 @@
 # Evaluation Report — Brokerage Text-to-SQL Agent
 
-Provenance: gold set `data/gold.jsonl` SHA-256 `e383917514ff10694b673f614d892910917f107176e181c710611bc8b9cc8ea1` · harness commit `df5bcfb8c317e9f7596a35ce0b5e1c865b976b29` — ⚠ working tree had uncommitted changes
+Provenance: gold set `data/gold.jsonl` SHA-256 `e383917514ff10694b673f614d892910917f107176e181c710611bc8b9cc8ea1` · harness commit `8f12a7ff1570135eb2537acc7d2c073afddad4ff` — ⚠ working tree had uncommitted changes
 
 Gold set: **65 questions** · DB seed: 42 · Runs per system: 3
 
@@ -21,6 +21,21 @@ The headline accuracy above weights every question equally, so a gold set heavy 
 | system_b | 100.0% (65/65) | 100.0% | +0.0% |
 
 The stratified B − A difference is +69.9%, against +55.4% overall. When the two disagree, the stratified number is the one that survives rebalancing the gold set.
+
+## Worst-group accuracy
+
+The headline is an average, and an average can look healthy while one kind of question is completely broken. This is each system's lowest per-category and per-difficulty accuracy next to that headline, with the gap between them. Where several groups tie at the minimum, the one shown is the largest — the minimum backed by the most evidence — and every tied group is named below the table. A worst group under 3 questions is flagged thin: a minimum over many small groups is partly a small-sample artefact, which is also why each cell carries its Wilson interval.
+
+| System | Headline | Worst category | Worst difficulty |
+|---|---|---|---|
+| system_a | 44.6% (29/65) | count_by_date_range — 0.0% (0/10), Wilson CI [0.000, 0.278], -44.6% vs headline | medium — 0.0% (0/4), Wilson CI [0.000, 0.490], -44.6% vs headline |
+| system_b | 100.0% (65/65) | count_by_date_range — 100.0% (10/10), Wilson CI [0.722, 1.000], +0.0% vs headline | easy — 100.0% (36/36), Wilson CI [0.904, 1.000], +0.0% vs headline |
+
+- system_a's worst category accuracy (0.0%) is tied across 9 categories: avg_price_by_symbol, avg_quantity_by_side, count_by_country, count_by_date_range, count_by_side, sum_quantity_by_side_symbol, sum_quantity_filled_by_symbol, sum_value_by_country, sum_value_by_side.
+- system_a's single worst group is the category count_by_date_range at 0.0% (0/10), 44.6% below its headline.
+- system_b's worst category accuracy (100.0%) is tied across 20 categories: avg_price_by_symbol, avg_quantity, avg_quantity_by_side, count_by_account, count_by_country, count_by_date_range, count_by_side, count_by_status, count_total, distinct_count, max_quantity, sum_quantity_by_side_symbol, sum_quantity_by_symbol, sum_quantity_filled_by_symbol, sum_value_by_country, sum_value_by_side, sum_value_by_symbol, top_account_by_orders, top_symbol_by_value, top_symbol_by_volume.
+- system_b's worst difficulty accuracy (100.0%) is tied across 3 difficulties: easy, medium, hard.
+- system_b's single worst group is the difficulty easy at 100.0% (36/36), 0.0% below its headline.
 
 ## Is the improvement real? (paired comparison)
 
@@ -184,19 +199,19 @@ Reading: a question degenerate under every seed needs fixing in the gold set or 
 
 | System | Mean | Mean 95% bootstrap CI | p95 | p99 | Max |
 |---|---|---|---|---|---|
-| system_a | 0.03 ms | [0.01, 0.08] ms | 0.03 ms | 1.20 ms | 1.20 ms |
-| system_b | 0.01 ms | [0.01, 0.01] ms | 0.01 ms | 0.07 ms | 0.07 ms |
+| system_a | 0.02 ms | [0.01, 0.07] ms | 0.01 ms | 0.98 ms | 0.98 ms |
+| system_b | 0.01 ms | [0.01, 0.01] ms | 0.01 ms | 0.05 ms | 0.05 ms |
 
 The p99 and maximum are the tail profile: p95 covers the slowest 5% of questions, p99 the slowest 1%, and the maximum is the single slowest question, so a good mean cannot hide a bad tail. The slowest questions behind each tail:
 
-- system_a slowest: q001 (count_total, easy, 1.20 ms), q019 (sum_value_by_symbol, hard, 0.03 ms), q049 (avg_quantity_by_side, easy, 0.03 ms), q018 (sum_quantity_by_symbol, easy, 0.03 ms), q048 (avg_quantity, easy, 0.02 ms).
-- system_b slowest: q057 (count_by_date_range, easy, 0.07 ms), q001 (count_total, easy, 0.04 ms), q002 (count_total, easy, 0.02 ms), q005 (count_by_side, easy, 0.01 ms), q003 (count_total, easy, 0.01 ms).
+- system_a slowest: q001 (count_total, easy, 0.98 ms), q002 (count_total, easy, 0.02 ms), q006 (count_by_side, easy, 0.02 ms), q005 (count_by_side, easy, 0.01 ms), q003 (count_total, easy, 0.01 ms).
+- system_b slowest: q001 (count_total, easy, 0.05 ms), q002 (count_total, easy, 0.01 ms), q005 (count_by_side, easy, 0.01 ms), q004 (count_total, easy, 0.01 ms), q003 (count_total, easy, 0.01 ms).
 
 Latency by outcome — the same latencies split by whether the answer was correct, so slow failures and fast wrong answers are visible next to the tail. A positive difference means incorrect answers are slower than correct ones; "—" means that outcome never happened, so there is no latency for it (not a 0 ms latency).
 
 | System | Correct n | Correct mean | Correct median | Incorrect n | Incorrect mean | Incorrect median | Mean diff (incorrect − correct) | Median diff (incorrect − correct) |
 |---|---|---|---|---|---|---|---|---|
-| system_a | 29 | 0.05 ms | 0.01 ms | 36 | 0.01 ms | 0.01 ms | -0.04 ms | +0.00 ms |
+| system_a | 29 | 0.04 ms | 0.01 ms | 36 | 0.01 ms | 0.01 ms | -0.03 ms | +0.00 ms |
 | system_b | 65 | 0.01 ms | 0.01 ms | 0 | — | — | — | — |
 
 Reading: incorrect answers much slower than correct ones mean the system spends its time budget on questions it still gets wrong; incorrect answers much faster can mean it gives up or guesses quickly on the hard questions instead of working on them. Read the median next to the mean — a mean gap with no median gap is a few very slow failures, not a typical failure being slow.

@@ -134,7 +134,7 @@ commit with tests passing and the regression gate green.
       BETWEEN and the rest), with Wilson 95% CIs, so a capability
       weakness is visible where construct coverage only counted
       questions, in results.json and the report, with tests
-- [ ] Worst-group accuracy: the lowest per-category and
+- [x] Worst-group accuracy: the lowest per-category and
       per-difficulty accuracy per system next to the headline, so a
       strong average cannot hide a broken group, in results.json
       and the report, with tests
