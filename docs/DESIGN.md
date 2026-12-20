@@ -134,7 +134,11 @@ Principles:
   b/c. A clean sweep (c = 0) makes the raw ratio infinite, so the
   report says so and carries a Haldane–Anscombe corrected estimate
   (b + 0.5)/(c + 0.5) instead of printing a bare ∞ into
-  `results.json`.
+  `results.json`. h carries its own paired bootstrap 95% CI — whole
+  questions resampled, so both systems' outcomes on a question move
+  together and no discordance is invented — next to the difference
+  CI, so a magnitude label whose interval reaches across zero or
+  into a smaller band is not read as settled.
 - **Sample-size estimator** (normal approximation for two proportions) so
   "how many gold questions do we need to detect a 5-point improvement?"
   has a number, not a shrug.

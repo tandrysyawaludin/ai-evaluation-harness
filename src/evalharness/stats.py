@@ -51,6 +51,53 @@ def bootstrap_diff_ci(a_correct, b_correct, n_boot=2000, seed=123):
     return bootstrap_ci(diffs, n_boot=n_boot, seed=seed)
 
 
+def _cohens_h(accuracy_a, accuracy_b):
+    """Cohen's h for two proportions, signed so positive means B is better."""
+    return (2 * math.asin(math.sqrt(accuracy_b))
+            - 2 * math.asin(math.sqrt(accuracy_a)))
+
+
+def bootstrap_cohens_h_ci(a_correct, b_correct, n_boot=2000, seed=123,
+                          alpha=0.05):
+    """Paired percentile bootstrap CI for Cohen's h.
+
+    Questions are resampled with replacement and each resampled
+    question contributes *both* systems' outcomes, so the pairing
+    (and the correlation between the systems on the same question)
+    is preserved in every replicate — resampling the two systems
+    independently would invent discordance the data do not contain
+    and overstate the interval's width. Cohen's h is recomputed
+    from the resampled accuracies each time.
+
+    The difference CI says how precisely the percentage-point gap
+    is known; this says the same for the effect size, so a "large"
+    h whose interval still reaches into "small" (or across zero)
+    is readable as such instead of as a settled label. Returns
+    (low, high); (0.0, 0.0) for an empty input, matching the other
+    helpers. The seeded RNG makes repeated runs reproduce it.
+    """
+    if len(a_correct) != len(b_correct):
+        raise ValueError(
+            "cannot bootstrap Cohen's h: outcome counts differ "
+            f"({len(a_correct)} vs {len(b_correct)})")
+    n = len(a_correct)
+    if n == 0:
+        return (0.0, 0.0)
+    rng = random.Random(seed)
+    stats = []
+    for _ in range(n_boot):
+        a_hits = b_hits = 0
+        for _ in range(n):
+            i = rng.randrange(n)
+            a_hits += 1 if a_correct[i] else 0
+            b_hits += 1 if b_correct[i] else 0
+        stats.append(_cohens_h(a_hits / n, b_hits / n))
+    stats.sort()
+    lo = stats[int((alpha / 2) * n_boot)]
+    hi = stats[min(n_boot - 1, int((1 - alpha / 2) * n_boot))]
+    return (lo, hi)
+
+
 def mcnemar(a_correct, b_correct):
     """McNemar's test for paired binary outcomes.
 
@@ -112,8 +159,7 @@ def paired_effect_size(a_correct, b_correct):
     n = len(a_correct)
     accuracy_a = sum(1 for a in a_correct if a) / n if n else 0.0
     accuracy_b = sum(1 for b in b_correct if b) / n if n else 0.0
-    h = (2 * math.asin(math.sqrt(accuracy_b))
-         - 2 * math.asin(math.sqrt(accuracy_a)))
+    h = _cohens_h(accuracy_a, accuracy_b)
     magnitude = ("negligible" if abs(h) < 0.2 else
                  "small" if abs(h) < 0.5 else
                  "medium" if abs(h) < 0.8 else "large")

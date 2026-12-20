@@ -34,9 +34,10 @@ from .failures import write_failures_csv
 from .judge import DISAGREEMENT_PATTERNS, calibrate
 from .metrics import (_where_conjuncts, canonicalise_sql, evaluate_system,
                      execute, normalise_sql)
-from .stats import (bootstrap_ci, bootstrap_diff_ci, mcnemar,
-                    paired_effect_size, percentile,
-                    sample_size_for_difference, wilson_interval)
+from .stats import (bootstrap_ci, bootstrap_cohens_h_ci,
+                    bootstrap_diff_ci, mcnemar, paired_effect_size,
+                    percentile, sample_size_for_difference,
+                    wilson_interval)
 from .systems import SYSTEMS
 from .validate import validate_gold, validate_labels
 
@@ -2239,6 +2240,14 @@ def _run_single_seed(runs, seed, gold, calibrate_judge=True):
     a_flags, b_flags = correctness["system_a"], correctness["system_b"]
     mc = mcnemar(a_flags, b_flags)
     diff_ci = bootstrap_diff_ci(a_flags, b_flags)
+    # Effect size with its own paired bootstrap interval: the
+    # difference CI above gives the precision of the
+    # percentage-point gap, this gives the precision of h itself,
+    # so the magnitude label is not read as more settled than the
+    # gold set supports.
+    effect_size = paired_effect_size(a_flags, b_flags)
+    effect_size["cohens_h_bootstrap_95ci"] = bootstrap_cohens_h_ci(
+        a_flags, b_flags)
 
     # Per-category breakdown, with a Wilson 95% CI per system: a
     # category's headline percentage alone overstates how much is
@@ -2304,8 +2313,9 @@ def _run_single_seed(runs, seed, gold, calibrate_judge=True):
             "difference_bootstrap_95ci": diff_ci,
             "mcnemar": mc,
             # How big the difference is, next to whether it is real:
-            # Cohen's h and the discordant-pair odds ratio.
-            "effect_size": paired_effect_size(a_flags, b_flags),
+            # Cohen's h (with its paired bootstrap CI) and the
+            # discordant-pair odds ratio.
+            "effect_size": effect_size,
             "win_loss": build_win_loss(
                 per_system["system_a"]["records"],
                 per_system["system_b"]["records"]),
@@ -2608,13 +2618,30 @@ def render_report(res, failures_csv=None, repo_root=ROOT):
              f"c = {mc['c']} (A right, B wrong), p = {mc['p_value']:.4g}")
     es = cmp_.get("effect_size")
     if es:
+        # Results files written before the bootstrap CI existed
+        # have no cohens_h_bootstrap_95ci: render h without it
+        # rather than failing on an old file.
+        h_ci = es.get("cohens_h_bootstrap_95ci")
+        h_ci_text = ""
+        if h_ci:
+            position = ("the whole interval is above zero"
+                        if h_ci[0] > 0 else
+                        "the whole interval is below zero"
+                        if h_ci[1] < 0 else
+                        "the interval reaches across zero, so the "
+                        "magnitude label above is not yet settled")
+            h_ci_text = (f" Its paired bootstrap 95% CI is "
+                         f"[{h_ci[0]:+.3f}, {h_ci[1]:+.3f}] "
+                         f"(whole questions resampled, so both "
+                         f"systems' outcomes on a question move "
+                         f"together) — {position}.")
         L.append(f"- Effect size: Cohen's h = **{es['cohens_h']:+.3f}** "
                  f"({es['cohens_h_magnitude']} by Cohen's rough 0.2 / 0.5 / "
-                 f"0.8 conventions). The p-value above says whether the "
-                 f"difference is distinguishable from noise; h says how "
-                 f"big it is, on an arcsine scale that stays comparable "
-                 f"across baselines where a raw percentage-point gap "
-                 f"does not.")
+                 f"0.8 conventions).{h_ci_text} The p-value above says "
+                 f"whether the difference is distinguishable from "
+                 f"noise; h says how big it is, on an arcsine scale "
+                 f"that stays comparable across baselines where a raw "
+                 f"percentage-point gap does not.")
         odds = es["discordant_odds_ratio"]
         if odds is not None:
             L.append(f"- Discordant-pair odds ratio (b/c): **{odds:.2f}** — "
@@ -4084,9 +4111,12 @@ def main():
         odds = es["discordant_odds_ratio"]
         odds_text = (f"{odds:.2f}" if odds is not None else
                      "inf (c=0)" if es["b_only"] else "undefined")
+        h_ci = es.get("cohens_h_bootstrap_95ci")
+        h_ci_text = (f", paired bootstrap 95% CI "
+                     f"[{h_ci[0]:+.3f}, {h_ci[1]:+.3f}]" if h_ci else "")
         print(f"Effect size: Cohen's h={es['cohens_h']:+.3f} "
-              f"({es['cohens_h_magnitude']}), discordant-pair odds "
-              f"ratio={odds_text}")
+              f"({es['cohens_h_magnitude']}{h_ci_text}), "
+              f"discordant-pair odds ratio={odds_text}")
     strat = res.get("stratified_accuracy")
     if strat:
         print(f"stratified accuracy (equal-weight by difficulty): "

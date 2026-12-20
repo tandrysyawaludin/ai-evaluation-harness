@@ -1,6 +1,6 @@
 # Evaluation Report — Brokerage Text-to-SQL Agent
 
-Provenance: gold set `data/gold.jsonl` SHA-256 `e383917514ff10694b673f614d892910917f107176e181c710611bc8b9cc8ea1` · harness commit `8f12a7ff1570135eb2537acc7d2c073afddad4ff` — ⚠ working tree had uncommitted changes
+Provenance: gold set `data/gold.jsonl` SHA-256 `e383917514ff10694b673f614d892910917f107176e181c710611bc8b9cc8ea1` · harness commit `d76601f10c4635c14fca5bc78bf2dde7420287cd` — ⚠ working tree had uncommitted changes
 
 Gold set: **65 questions** · DB seed: 42 · Runs per system: 3
 
@@ -41,7 +41,7 @@ The headline is an average, and an average can look healthy while one kind of qu
 
 - Accuracy difference (B − A): **+55.4%**, bootstrap 95% CI [+0.431, +0.677]
 - McNemar's test (paired, same questions): b = 36 (A wrong, B right), c = 0 (A right, B wrong), p = 5.433e-09
-- Effect size: Cohen's h = **+1.679** (large by Cohen's rough 0.2 / 0.5 / 0.8 conventions). The p-value above says whether the difference is distinguishable from noise; h says how big it is, on an arcsine scale that stays comparable across baselines where a raw percentage-point gap does not.
+- Effect size: Cohen's h = **+1.679** (large by Cohen's rough 0.2 / 0.5 / 0.8 conventions). Its paired bootstrap 95% CI is [+1.432, +1.932] (whole questions resampled, so both systems' outcomes on a question move together) — the whole interval is above zero. The p-value above says whether the difference is distinguishable from noise; h says how big it is, on an arcsine scale that stays comparable across baselines where a raw percentage-point gap does not.
 - Discordant-pair odds ratio (b/c): **∞** (b = 36, c = 0 — B wins every discordant question, so the raw ratio divides by zero; the Haldane–Anscombe corrected estimate (b + 0.5)/(c + 0.5) is 73.0).
 - Verdict: the difference is **statistically significant at the 5% level**.
 - To detect a further 5pp improvement over system_a with 80% power would need ~1562 gold questions per system (normal approximation) — a concrete argument for growing the gold set.
@@ -199,19 +199,19 @@ Reading: a question degenerate under every seed needs fixing in the gold set or 
 
 | System | Mean | Mean 95% bootstrap CI | p95 | p99 | Max |
 |---|---|---|---|---|---|
-| system_a | 0.02 ms | [0.01, 0.07] ms | 0.01 ms | 0.98 ms | 0.98 ms |
-| system_b | 0.01 ms | [0.01, 0.01] ms | 0.01 ms | 0.05 ms | 0.05 ms |
+| system_a | 0.03 ms | [0.01, 0.08] ms | 0.02 ms | 1.21 ms | 1.21 ms |
+| system_b | 0.01 ms | [0.01, 0.01] ms | 0.02 ms | 0.04 ms | 0.04 ms |
 
 The p99 and maximum are the tail profile: p95 covers the slowest 5% of questions, p99 the slowest 1%, and the maximum is the single slowest question, so a good mean cannot hide a bad tail. The slowest questions behind each tail:
 
-- system_a slowest: q001 (count_total, easy, 0.98 ms), q002 (count_total, easy, 0.02 ms), q006 (count_by_side, easy, 0.02 ms), q005 (count_by_side, easy, 0.01 ms), q003 (count_total, easy, 0.01 ms).
-- system_b slowest: q001 (count_total, easy, 0.05 ms), q002 (count_total, easy, 0.01 ms), q005 (count_by_side, easy, 0.01 ms), q004 (count_total, easy, 0.01 ms), q003 (count_total, easy, 0.01 ms).
+- system_a slowest: q001 (count_total, easy, 1.21 ms), q002 (count_total, easy, 0.03 ms), q030 (sum_quantity_by_side_symbol, hard, 0.02 ms), q006 (count_by_side, easy, 0.02 ms), q034 (sum_quantity_by_side_symbol, hard, 0.01 ms).
+- system_b slowest: q001 (count_total, easy, 0.04 ms), q038 (count_by_account, easy, 0.02 ms), q064 (count_by_date_range, hard, 0.02 ms), q002 (count_total, easy, 0.02 ms), q005 (count_by_side, easy, 0.02 ms).
 
 Latency by outcome — the same latencies split by whether the answer was correct, so slow failures and fast wrong answers are visible next to the tail. A positive difference means incorrect answers are slower than correct ones; "—" means that outcome never happened, so there is no latency for it (not a 0 ms latency).
 
 | System | Correct n | Correct mean | Correct median | Incorrect n | Incorrect mean | Incorrect median | Mean diff (incorrect − correct) | Median diff (incorrect − correct) |
 |---|---|---|---|---|---|---|---|---|
-| system_a | 29 | 0.04 ms | 0.01 ms | 36 | 0.01 ms | 0.01 ms | -0.03 ms | +0.00 ms |
+| system_a | 29 | 0.05 ms | 0.01 ms | 36 | 0.01 ms | 0.01 ms | -0.04 ms | +0.00 ms |
 | system_b | 65 | 0.01 ms | 0.01 ms | 0 | — | — | — | — |
 
 Reading: incorrect answers much slower than correct ones mean the system spends its time budget on questions it still gets wrong; incorrect answers much faster can mean it gives up or guesses quickly on the hard questions instead of working on them. Read the median next to the mean — a mean gap with no median gap is a few very slow failures, not a typical failure being slow.

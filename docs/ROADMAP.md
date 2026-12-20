@@ -138,7 +138,7 @@ commit with tests passing and the regression gate green.
       per-difficulty accuracy per system next to the headline, so a
       strong average cannot hide a broken group, in results.json
       and the report, with tests
-- [ ] Bootstrap CI for Cohen's h: paired resampling interval for the
+- [x] Bootstrap CI for Cohen's h: paired resampling interval for the
       effect size, so its precision is readable next to the
       difference CI, in results.json and the report, with tests
 - [ ] Candidate-vs-gold SQL complexity delta: joins / filters /
