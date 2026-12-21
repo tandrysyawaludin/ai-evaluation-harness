@@ -1,6 +1,6 @@
 # Evaluation Report — Brokerage Text-to-SQL Agent
 
-Provenance: gold set `data/gold.jsonl` SHA-256 `e383917514ff10694b673f614d892910917f107176e181c710611bc8b9cc8ea1` · harness commit `d76601f10c4635c14fca5bc78bf2dde7420287cd` — ⚠ working tree had uncommitted changes
+Provenance: gold set `data/gold.jsonl` SHA-256 `e383917514ff10694b673f614d892910917f107176e181c710611bc8b9cc8ea1` · harness commit `8c2d2b8951416865ec41626dfc765599118cacef` — ⚠ working tree had uncommitted changes
 
 Gold set: **65 questions** · DB seed: 42 · Runs per system: 3
 
@@ -199,13 +199,13 @@ Reading: a question degenerate under every seed needs fixing in the gold set or 
 
 | System | Mean | Mean 95% bootstrap CI | p95 | p99 | Max |
 |---|---|---|---|---|---|
-| system_a | 0.03 ms | [0.01, 0.08] ms | 0.02 ms | 1.21 ms | 1.21 ms |
-| system_b | 0.01 ms | [0.01, 0.01] ms | 0.02 ms | 0.04 ms | 0.04 ms |
+| system_a | 0.03 ms | [0.01, 0.08] ms | 0.02 ms | 1.11 ms | 1.11 ms |
+| system_b | 0.01 ms | [0.01, 0.01] ms | 0.03 ms | 0.04 ms | 0.04 ms |
 
 The p99 and maximum are the tail profile: p95 covers the slowest 5% of questions, p99 the slowest 1%, and the maximum is the single slowest question, so a good mean cannot hide a bad tail. The slowest questions behind each tail:
 
-- system_a slowest: q001 (count_total, easy, 1.21 ms), q002 (count_total, easy, 0.03 ms), q030 (sum_quantity_by_side_symbol, hard, 0.02 ms), q006 (count_by_side, easy, 0.02 ms), q034 (sum_quantity_by_side_symbol, hard, 0.01 ms).
-- system_b slowest: q001 (count_total, easy, 0.04 ms), q038 (count_by_account, easy, 0.02 ms), q064 (count_by_date_range, hard, 0.02 ms), q002 (count_total, easy, 0.02 ms), q005 (count_by_side, easy, 0.02 ms).
+- system_a slowest: q001 (count_total, easy, 1.11 ms), q017 (sum_quantity_by_symbol, easy, 0.03 ms), q002 (count_total, easy, 0.02 ms), q006 (count_by_side, easy, 0.02 ms), q053 (sum_quantity_filled_by_symbol, hard, 0.02 ms).
+- system_b slowest: q001 (count_total, easy, 0.04 ms), q007 (count_by_status, easy, 0.03 ms), q046 (distinct_count, easy, 0.03 ms), q022 (sum_value_by_symbol, hard, 0.03 ms), q013 (count_by_country, hard, 0.02 ms).
 
 Latency by outcome — the same latencies split by whether the answer was correct, so slow failures and fast wrong answers are visible next to the tail. A positive difference means incorrect answers are slower than correct ones; "—" means that outcome never happened, so there is no latency for it (not a 0 ms latency).
 
@@ -420,6 +420,23 @@ Each gold question is profiled by its gold SQL: how many joins, how many WHERE f
 Overall across 65 questions: mean 0.18 joins, 1.00 filters, 1.00 aggregates per question (mean total 2.18).
 
 Most complex questions: q010 (count_by_country, 2 join(s), 1 filter(s), 1 aggregate(s)), q011 (count_by_country, 2 join(s), 1 filter(s), 1 aggregate(s)), q012 (count_by_country, 2 join(s), 1 filter(s), 1 aggregate(s)), q013 (count_by_country, 2 join(s), 1 filter(s), 1 aggregate(s)), q051 (sum_value_by_country, 2 join(s), 1 filter(s), 1 aggregate(s)).
+
+## Candidate-vs-gold SQL complexity delta
+
+The gold profile above says what the questions demand; this says what each system actually writes. Every candidate statement is profiled with the same joins / filters / aggregates counter and the delta is candidate minus gold: positive is **over-built** (extra parts the question did not need), negative is **under-built** (a dropped join or filter). Split by outcome, harmless verbosity (over-built but correct) separates from the gap that costs accuracy. Matched total is not an exact profile match — dropping a join and adding a filter nets to zero while building a different query. Answers with no SQL are counted but excluded from the means: no query is a generation failure, not an under-built one.
+
+| System | Outcome | n | With SQL | Mean Δ joins | Mean Δ filters | Mean Δ aggregates | Mean Δ total | Mean |Δ total| | Over-built | Under-built | Matched total | Exact profile |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| system_a | overall | 65 | 65 | -0.18 | -0.48 | +0.00 | -0.66 | 0.66 | 0 | 31 | 34 | 34 |
+| system_a | correct | 29 | 29 | +0.00 | +0.00 | +0.00 | +0.00 | 0.00 | 0 | 0 | 29 | 29 |
+| system_a | incorrect | 36 | 36 | -0.33 | -0.86 | +0.00 | -1.19 | 1.19 | 0 | 31 | 5 | 5 |
+| system_b | overall | 65 | 65 | +0.00 | +0.00 | +0.00 | +0.00 | 0.00 | 0 | 0 | 65 | 65 |
+| system_b | correct | 65 | 65 | +0.00 | +0.00 | +0.00 | +0.00 | 0.00 | 0 | 0 | 65 | 65 |
+| system_b | incorrect | 0 | 0 | — | — | — | — | — | 0 | 0 | 0 | 0 |
+
+system_a: incorrect mean Δ total -1.19 vs correct +0.00 (incorrect − correct -1.19; mean |Δ total| gap +1.19) — failures are under-built relative to correct answers — missing query parts, not extra ones.
+system_a most under-built: q010 (count_by_country, Δ total -3, incorrect), q011 (count_by_country, Δ total -3, incorrect), q012 (count_by_country, Δ total -3, incorrect), q013 (count_by_country, Δ total -3, incorrect), q051 (sum_value_by_country, Δ total -3, incorrect).
+system_b: no correct-vs-incorrect delta comparison — one outcome produced no candidate SQL.
 
 ## Gold SQL construct coverage\n
 Category balance does not say what SQL a system must be able to write. This profile counts, over the gold SQL, how many questions exercise each construct: **absent** means no gold query uses it, so the headline accuracy measures nothing about that capability; **thin** (fewer than 3 questions) means a reading on it would rest on too little. Growing the gold set should start with the absent constructs.\n

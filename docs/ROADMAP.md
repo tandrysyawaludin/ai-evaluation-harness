@@ -141,7 +141,7 @@ commit with tests passing and the regression gate green.
 - [x] Bootstrap CI for Cohen's h: paired resampling interval for the
       effect size, so its precision is readable next to the
       difference CI, in results.json and the report, with tests
-- [ ] Candidate-vs-gold SQL complexity delta: joins / filters /
+- [x] Candidate-vs-gold SQL complexity delta: joins / filters /
       aggregates of each system's SQL against the gold SQL, split
       by correct vs incorrect, so over- and under-built queries are
       visible, in results.json and the report, with tests

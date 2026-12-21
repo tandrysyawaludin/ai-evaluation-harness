@@ -1091,6 +1091,201 @@ def build_gold_complexity(gold):
             "overall": overall}
 
 
+COMPLEXITY_COMPONENTS = ("joins", "filters", "aggregates")
+
+
+def _complexity_delta_summary(rows):
+    """Candidate-minus-gold complexity summary for a row subset.
+
+    Rows without candidate SQL are counted (`n_no_sql`) but excluded
+    from every mean and share: no query at all is a generation
+    failure, not an under-built query, and folding it in as a
+    zero-complexity candidate would drag the delta down for a
+    reason that has nothing to do with query shape. Means and
+    shares are None (not 0.0) when no row carries SQL — there is
+    no delta to report, and 0 would claim the candidate matched
+    gold. `matched_total` (delta total exactly zero) and
+    `profile_match` (every component delta zero) are kept apart:
+    a candidate that drops a join and adds a filter matches on
+    total while building a different query.
+    """
+    with_sql = [r for r in rows if r["has_sql"]]
+    n = len(with_sql)
+
+    def mean(values):
+        return statistics.fmean(values) if values else None
+
+    def share(count):
+        return count / n if n else None
+
+    over = sum(1 for r in with_sql
+               if r["classification"] == "over_built")
+    under = sum(1 for r in with_sql
+                if r["classification"] == "under_built")
+    matched = sum(1 for r in with_sql
+                  if r["classification"] == "matched_total")
+    profile = sum(1 for r in with_sql if r["profile_match"])
+    summary = {
+        "n": len(rows),
+        "n_with_sql": n,
+        "n_no_sql": len(rows) - n,
+        "mean_delta_total": mean(
+            [r["delta"]["total"] for r in with_sql]),
+        "median_delta_total": (
+            statistics.median([r["delta"]["total"] for r in with_sql])
+            if with_sql else None),
+        "mean_abs_delta_total": mean(
+            [abs(r["delta"]["total"]) for r in with_sql]),
+        "over_built_count": over,
+        "over_built_share": share(over),
+        "under_built_count": under,
+        "under_built_share": share(under),
+        "matched_total_count": matched,
+        "matched_total_share": share(matched),
+        "profile_match_count": profile,
+        "profile_match_share": share(profile),
+    }
+    for component in COMPLEXITY_COMPONENTS:
+        summary[f"mean_candidate_{component}"] = mean(
+            [r["candidate"][component] for r in with_sql])
+        summary[f"mean_gold_{component}"] = mean(
+            [r["gold"][component] for r in with_sql])
+        summary[f"mean_delta_{component}"] = mean(
+            [r["delta"][component] for r in with_sql])
+    summary["mean_candidate_total"] = mean(
+        [r["candidate"]["total"] for r in with_sql])
+    summary["mean_gold_total"] = mean(
+        [r["gold"]["total"] for r in with_sql])
+    return summary
+
+
+def build_candidate_complexity_delta(gold, records_a, records_b):
+    """Each system's SQL complexity against gold, by outcome.
+
+    The gold complexity profile says what the questions demand; it
+    does not say what the systems actually write. This profiles
+    every candidate statement with the same joins / filters /
+    aggregates counter as the gold SQL and takes the difference,
+    candidate minus gold, per question. A positive total delta is
+    an over-built query (extra joins, filters or aggregates the
+    question did not need); a negative one is under-built (a
+    dropped join or filter — the classic wrong_join / wrong_filter
+    shape). Split by correct vs incorrect, the pattern separates
+    harmless verbosity (over-built but still right) from the
+    complexity gap that actually costs accuracy: failures whose
+    mean delta sits well below the correct answers' are missing
+    query parts, while failures well above are piling on parts
+    that break the result.
+
+    Candidate SQL that failed to execute is still profiled — it is
+    a query the system built, however broken. No SQL at all is
+    counted separately and excluded from the means (see
+    _complexity_delta_summary). Records must align with gold by
+    id, as in build_per_category. Under `--category` the profile
+    describes the filtered subset actually run.
+    """
+    if len(records_a) != len(records_b) or len(records_a) != len(gold):
+        raise ValueError(
+            "cannot build candidate complexity delta: gold and record "
+            f"counts differ ({len(gold)} gold, {len(records_a)} system_a, "
+            f"{len(records_b)} system_b)")
+    for item, ra, rb in zip(gold, records_a, records_b):
+        if ra["id"] != item["id"] or rb["id"] != item["id"]:
+            raise ValueError(
+                "cannot build candidate complexity delta: record ids "
+                f"misaligned with gold ({item['id']} vs {ra['id']} / "
+                f"{rb['id']})")
+
+    def profile_with_total(sql):
+        profile = profile_gold_sql(sql)
+        return {**profile,
+                "total": sum(profile[c] for c in COMPLEXITY_COMPONENTS)}
+
+    def system_block(records):
+        questions = []
+        for item, record in zip(gold, records):
+            gold_profile = profile_with_total(item.get("gold_sql", ""))
+            candidate_sql = record.get("candidate_sql") or ""
+            has_sql = bool(candidate_sql.strip())
+            candidate = profile_with_total(candidate_sql)
+            if has_sql:
+                delta = {c: candidate[c] - gold_profile[c]
+                         for c in COMPLEXITY_COMPONENTS}
+                delta["total"] = candidate["total"] - gold_profile["total"]
+                if delta["total"] > 0:
+                    classification = "over_built"
+                elif delta["total"] < 0:
+                    classification = "under_built"
+                else:
+                    classification = "matched_total"
+                profile_match = all(delta[c] == 0
+                                    for c in COMPLEXITY_COMPONENTS)
+            else:
+                delta = None
+                classification = "no_sql"
+                profile_match = False
+            questions.append({
+                "id": item["id"],
+                "category": item["category"],
+                "difficulty": item["difficulty"],
+                "execution_correct": bool(record["execution_correct"]),
+                "has_sql": has_sql,
+                "candidate": candidate,
+                "gold": gold_profile,
+                "delta": delta,
+                "classification": classification,
+                "profile_match": profile_match,
+            })
+        correct = [q for q in questions if q["execution_correct"]]
+        incorrect = [q for q in questions
+                     if not q["execution_correct"]]
+        summaries = {
+            "overall": _complexity_delta_summary(questions),
+            "correct": _complexity_delta_summary(correct),
+            "incorrect": _complexity_delta_summary(incorrect),
+        }
+
+        def outcome_gap(key):
+            inc = summaries["incorrect"][key]
+            cor = summaries["correct"][key]
+            if inc is None or cor is None:
+                return None
+            return inc - cor
+
+        def extremes(sign):
+            rows = [q for q in questions if q["has_sql"]
+                    and sign * q["delta"]["total"] > 0]
+            rows.sort(key=lambda q: (-sign * q["delta"]["total"],
+                                     q["id"]))
+            return [{
+                "id": q["id"], "category": q["category"],
+                "difficulty": q["difficulty"],
+                "execution_correct": q["execution_correct"],
+                "candidate_total": q["candidate"]["total"],
+                "gold_total": q["gold"]["total"],
+                "delta": q["delta"],
+            } for q in rows[:5]]
+
+        return {
+            **summaries,
+            "incorrect_minus_correct_mean_delta_total": outcome_gap(
+                "mean_delta_total"),
+            "incorrect_minus_correct_mean_abs_delta_total": outcome_gap(
+                "mean_abs_delta_total"),
+            "most_over_built": extremes(1),
+            "most_under_built": extremes(-1),
+            "questions": questions,
+        }
+
+    return {
+        "total_questions": len(gold),
+        "systems": {
+            "system_a": system_block(records_a),
+            "system_b": system_block(records_b),
+        },
+    }
+
+
 # The SQL constructs a text-to-SQL gold set is expected to exercise.
 # A construct no gold query uses is a capability the headline accuracy
 # says nothing about — a system can score perfectly here and still be
@@ -2335,6 +2530,9 @@ def _run_single_seed(runs, seed, gold, calibrate_judge=True):
         "category_concentration": build_category_concentration(gold),
         "gold_duplicates": build_gold_duplicates(gold),
         "gold_complexity": build_gold_complexity(gold),
+        "candidate_complexity_delta": build_candidate_complexity_delta(
+            gold, per_system["system_a"]["records"],
+            per_system["system_b"]["records"]),
         "gold_construct_coverage": build_gold_construct_coverage(gold),
         "per_construct_accuracy": build_per_construct_accuracy(
             gold, per_system["system_a"]["records"],
@@ -2475,6 +2673,17 @@ def _signed_ms_cell(value):
     if text == "-0.00":
         text = "+0.00"
     return f"{text} ms"
+
+
+def _delta_cell(value):
+    """Render a signed complexity delta; "—" when there is no delta
+    to show (no candidate SQL in that outcome)."""
+    if value is None:
+        return "—"
+    text = f"{value:+.2f}"
+    if text == "-0.00":
+        text = "+0.00"
+    return text
 
 
 def render_report(res, failures_csv=None, repo_root=ROOT):
@@ -3263,6 +3472,92 @@ def render_report(res, failures_csv=None, repo_root=ROOT):
                 f"{q['id']} ({q['category']}, {q['joins']} join(s), "
                 f"{q['filters']} filter(s), {q['aggregates']} aggregate(s))"
                 for q in most) + ".")
+        L.append("")
+    cand_delta = res.get("candidate_complexity_delta")
+    if cand_delta:
+        L.append("## Candidate-vs-gold SQL complexity delta\n")
+        L.append("The gold profile above says what the questions demand; "
+                 "this says what each system actually writes. Every "
+                 "candidate statement is profiled with the same joins / "
+                 "filters / aggregates counter and the delta is "
+                 "candidate minus gold: positive is **over-built** "
+                 "(extra parts the question did not need), negative "
+                 "is **under-built** (a dropped join or filter). "
+                 "Split by outcome, harmless verbosity (over-built "
+                 "but correct) separates from the gap that costs "
+                 "accuracy. Matched total is not an exact profile "
+                 "match — dropping a join and adding a filter nets "
+                 "to zero while building a different query. Answers "
+                 "with no SQL are counted but excluded from the "
+                 "means: no query is a generation failure, not an "
+                 "under-built one.\n")
+        if cand_delta["total_questions"] == 0:
+            L.append("No gold questions — no candidate SQL to profile.")
+        else:
+            L.append("| System | Outcome | n | With SQL | Mean Δ joins | "
+                     "Mean Δ filters | Mean Δ aggregates | "
+                     "Mean Δ total | Mean |Δ total| | Over-built | "
+                     "Under-built | Matched total | Exact profile |")
+            L.append("|---|---|---|---|---|---|---|---|---|---|---|---|---|")
+            for name in ("system_a", "system_b"):
+                block = cand_delta["systems"][name]
+                for outcome in ("overall", "correct", "incorrect"):
+                    v = block[outcome]
+                    mean_abs = ("—" if v["mean_abs_delta_total"] is None
+                                else f"{v['mean_abs_delta_total']:.2f}")
+                    L.append(
+                        f"| {name} | {outcome} | {v['n']} | "
+                        f"{v['n_with_sql']} | "
+                        f"{_delta_cell(v['mean_delta_joins'])} | "
+                        f"{_delta_cell(v['mean_delta_filters'])} | "
+                        f"{_delta_cell(v['mean_delta_aggregates'])} | "
+                        f"{_delta_cell(v['mean_delta_total'])} | "
+                        f"{mean_abs} | {v['over_built_count']} | "
+                        f"{v['under_built_count']} | "
+                        f"{v['matched_total_count']} | "
+                        f"{v['profile_match_count']} |")
+            L.append("")
+            for name in ("system_a", "system_b"):
+                block = cand_delta["systems"][name]
+                gap = block["incorrect_minus_correct_mean_delta_total"]
+                abs_gap = block[
+                    "incorrect_minus_correct_mean_abs_delta_total"]
+                if gap is None:
+                    L.append(f"{name}: no correct-vs-incorrect delta "
+                             "comparison — one outcome produced no "
+                             "candidate SQL.")
+                else:
+                    if gap < -0.005:
+                        reading = ("failures are under-built relative "
+                                   "to correct answers — missing query "
+                                   "parts, not extra ones")
+                    elif gap > 0.005:
+                        reading = ("failures are over-built relative "
+                                   "to correct answers — extra query "
+                                   "parts are part of what breaks them")
+                    else:
+                        reading = ("failures match correct answers on "
+                                   "mean complexity — the gap is in "
+                                   "which parts, not how many")
+                    L.append(
+                        f"{name}: incorrect mean Δ total "
+                        f"{_delta_cell(block['incorrect']['mean_delta_total'])} "
+                        f"vs correct "
+                        f"{_delta_cell(block['correct']['mean_delta_total'])} "
+                        f"(incorrect − correct {_delta_cell(gap)}; "
+                        f"mean |Δ total| gap {_delta_cell(abs_gap)}) — "
+                        f"{reading}.")
+                for label, key in (("most over-built",
+                                    "most_over_built"),
+                                   ("most under-built",
+                                    "most_under_built")):
+                    rows = block[key]
+                    if rows:
+                        L.append(f"{name} {label}: " + ", ".join(
+                            f"{q['id']} ({q['category']}, Δ total "
+                            f"{q['delta']['total']:+d}, "
+                            f"{'correct' if q['execution_correct'] else 'incorrect'})"
+                            for q in rows) + ".")
         L.append("")
     constructs = res.get("gold_construct_coverage")
     if constructs:
@@ -4181,6 +4476,21 @@ def main():
                  f"{weakest['system_a_accuracy']:.1%} "
                  f"({weakest['system_a_correct']}/{weakest['n']})"
                  if weakest else ""))
+    cand_delta = res.get("candidate_complexity_delta")
+    if cand_delta and cand_delta["total_questions"]:
+        parts = []
+        for name in ("system_a", "system_b"):
+            block = cand_delta["systems"][name]
+            parts.append(
+                f"{name} mean Δ total "
+                f"{_delta_cell(block['overall']['mean_delta_total'])} "
+                f"(correct "
+                f"{_delta_cell(block['correct']['mean_delta_total'])}, "
+                f"incorrect "
+                f"{_delta_cell(block['incorrect']['mean_delta_total'])}; "
+                f"{block['overall']['over_built_count']} over-built, "
+                f"{block['overall']['under_built_count']} under-built)")
+        print("candidate-vs-gold complexity delta: " + "; ".join(parts))
     lengths = res.get("question_length_profile")
     if lengths and lengths["total_questions"]:
         overall = lengths["overall"]

@@ -17,59 +17,59 @@
       ],
       "exact_match_rate": 0.4461538461538462,
       "latency": {
-        "mean_ms": 0.027903523078538665,
-        "p95_ms": 0.01598399990143662,
-        "p99_ms": 1.2054119999902468,
-        "max_ms": 1.2054119999902468,
+        "mean_ms": 0.027863046152385954,
+        "p95_ms": 0.017195999987507093,
+        "p99_ms": 1.1106750000067223,
+        "max_ms": 1.1106750000067223,
         "mean_bootstrap_95ci": [
-          0.008823676921565493,
-          0.08205756922996862
+          0.01012752307080798,
+          0.07745233846120615
         ],
         "slowest_questions": [
           {
             "id": "q001",
             "category": "count_total",
             "difficulty": "easy",
-            "latency_ms": 1.2054119999902468
+            "latency_ms": 1.1106750000067223
+          },
+          {
+            "id": "q017",
+            "category": "sum_quantity_by_symbol",
+            "difficulty": "easy",
+            "latency_ms": 0.029815000004873582
           },
           {
             "id": "q002",
             "category": "count_total",
             "difficulty": "easy",
-            "latency_ms": 0.025879000077111414
-          },
-          {
-            "id": "q030",
-            "category": "sum_quantity_by_side_symbol",
-            "difficulty": "hard",
-            "latency_ms": 0.016125000001920853
+            "latency_ms": 0.01947900000232039
           },
           {
             "id": "q006",
             "category": "count_by_side",
             "difficulty": "easy",
-            "latency_ms": 0.01598399990143662
+            "latency_ms": 0.017195999987507093
           },
           {
-            "id": "q034",
-            "category": "sum_quantity_by_side_symbol",
+            "id": "q053",
+            "category": "sum_quantity_filled_by_symbol",
             "difficulty": "hard",
-            "latency_ms": 0.014501000009659037
+            "latency_ms": 0.01676499999803127
           }
         ],
         "by_outcome": {
           "correct": {
             "n": 29,
-            "mean_ms": 0.05018572413707167,
-            "median_ms": 0.009013999942908413
+            "mean_ms": 0.04899179309788827,
+            "median_ms": 0.012147999996159342
           },
           "incorrect": {
             "n": 36,
-            "mean_ms": 0.009953972225831522,
-            "median_ms": 0.009780000027603819
+            "mean_ms": 0.010842666668509082,
+            "median_ms": 0.010675999988052354
           },
-          "incorrect_minus_correct_mean_ms": -0.04023175191124015,
-          "incorrect_minus_correct_median_ms": 0.0007660000846954063
+          "incorrect_minus_correct_mean_ms": -0.03814912642937919,
+          "incorrect_minus_correct_median_ms": -0.0014720000081069884
         }
       },
       "pass_consistency_mean": 0.4461538461538462,
@@ -94,7 +94,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 1.2054119999902468
+          "latency_ms": 1.1106750000067223
         },
         {
           "id": "q002",
@@ -105,7 +105,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.025879000077111414
+          "latency_ms": 0.01947900000232039
         },
         {
           "id": "q003",
@@ -116,7 +116,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.01395100002810068
+          "latency_ms": 0.01469200003612059
         },
         {
           "id": "q004",
@@ -127,7 +127,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.01337000003331923
+          "latency_ms": 0.014531999966038711
         },
         {
           "id": "q005",
@@ -138,7 +138,7 @@
           "execution_correct": false,
           "exact_match": false,
           "error": "wrong_filter",
-          "latency_ms": 0.014261000046644767
+          "latency_ms": 0.015072999985932256
         },
         {
           "id": "q006",
@@ -149,7 +149,7 @@
           "execution_correct": false,
           "exact_match": false,
           "error": "wrong_filter",
-          "latency_ms": 0.01598399990143662
+          "latency_ms": 0.017195999987507093
         },
         {
           "id": "q007",
@@ -160,7 +160,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.01412100004927197
+          "latency_ms": 0.0144520000162629
         },
         {
           "id": "q008",
@@ -171,7 +171,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.011106999977528176
+          "latency_ms": 0.013010000031954405
         },
         {
           "id": "q009",
@@ -182,7 +182,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.010025000051427924
+          "latency_ms": 0.01229800000146497
         },
         {
           "id": "q010",
@@ -193,7 +193,7 @@
           "execution_correct": false,
           "exact_match": false,
           "error": "wrong_join",
-          "latency_ms": 0.006949999942662544
+          "latency_ms": 0.0071510000339003454
         },
         {
           "id": "q011",
@@ -204,7 +204,7 @@
           "execution_correct": false,
           "exact_match": false,
           "error": "wrong_join",
-          "latency_ms": 0.006800000051043753
+          "latency_ms": 0.007341000014093879
         },
         {
           "id": "q012",
@@ -215,7 +215,7 @@
           "execution_correct": false,
           "exact_match": false,
           "error": "wrong_join",
-          "latency_ms": 0.006279999979597051
+          "latency_ms": 0.011387000029117189
         },
         {
           "id": "q013",
@@ -226,7 +226,7 @@
           "execution_correct": false,
           "exact_match": false,
           "error": "wrong_join",
-          "latency_ms": 0.005568999995375634
+          "latency_ms": 0.007822000043233857
         },
         {
           "id": "q014",
@@ -237,7 +237,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.012968999953955063
+          "latency_ms": 0.016315000038957805
         },
         {
           "id": "q015",
@@ -248,7 +248,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.01047599994308257
+          "latency_ms": 0.013390999981766072
         },
         {
           "id": "q016",
@@ -259,7 +259,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.009104000014303892
+          "latency_ms": 0.012147999996159342
         },
         {
           "id": "q017",
@@ -270,7 +270,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.008782999998402374
+          "latency_ms": 0.029815000004873582
         },
         {
           "id": "q018",
@@ -281,7 +281,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.008863000061865023
+          "latency_ms": 0.015292999989924283
         },
         {
           "id": "q019",
@@ -292,7 +292,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.010416000009172421
+          "latency_ms": 0.014261999979225948
         },
         {
           "id": "q020",
@@ -303,7 +303,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.00955399991653394
+          "latency_ms": 0.014131000000361382
         },
         {
           "id": "q021",
@@ -314,7 +314,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.009013999942908413
+          "latency_ms": 0.011517000018557155
         },
         {
           "id": "q022",
@@ -325,7 +325,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.00840199993490387
+          "latency_ms": 0.010636000013164448
         },
         {
           "id": "q023",
@@ -336,7 +336,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.008142000069710775
+          "latency_ms": 0.012257999969733646
         },
         {
           "id": "q024",
@@ -347,7 +347,7 @@
           "execution_correct": false,
           "exact_match": false,
           "error": "wrong_aggregation",
-          "latency_ms": 0.010936999956356885
+          "latency_ms": 0.012489000027926522
         },
         {
           "id": "q025",
@@ -358,7 +358,7 @@
           "execution_correct": false,
           "exact_match": false,
           "error": "wrong_aggregation",
-          "latency_ms": 0.009565000027578208
+          "latency_ms": 0.013070000022707973
         },
         {
           "id": "q026",
@@ -369,7 +369,7 @@
           "execution_correct": false,
           "exact_match": false,
           "error": "wrong_aggregation",
-          "latency_ms": 0.009885000054055126
+          "latency_ms": 0.011658000005354552
         },
         {
           "id": "q027",
@@ -380,7 +380,7 @@
           "execution_correct": false,
           "exact_match": false,
           "error": "wrong_aggregation",
-          "latency_ms": 0.009664000003795081
+          "latency_ms": 0.010905999999977212
         },
         {
           "id": "q028",
@@ -391,7 +391,7 @@
           "execution_correct": false,
           "exact_match": false,
           "error": "wrong_aggregation",
-          "latency_ms": 0.012489000027926522
+          "latency_ms": 0.010145000032935059
         },
         {
           "id": "q029",
@@ -402,7 +402,7 @@
           "execution_correct": false,
           "exact_match": false,
           "error": "wrong_filter",
-          "latency_ms": 0.010746000043582171
+          "latency_ms": 0.011016000030394935
         },
         {
           "id": "q030",
@@ -413,7 +413,7 @@
           "execution_correct": false,
           "exact_match": false,
           "error": "wrong_filter",
-          "latency_ms": 0.016125000001920853
+          "latency_ms": 0.01261899996052307
         },
         {
           "id": "q031",
@@ -424,7 +424,7 @@
           "execution_correct": false,
           "exact_match": false,
           "error": "wrong_filter",
-          "latency_ms": 0.013000000080864993
+          "latency_ms": 0.012718999983007961
         },
         {
           "id": "q032",
@@ -435,7 +435,7 @@
           "execution_correct": false,
           "exact_match": false,
           "error": "wrong_filter",
-          "latency_ms": 0.01097699998808821
+          "latency_ms": 0.011948000008032977
         },
         {
           "id": "q033",
@@ -446,7 +446,7 @@
           "execution_correct": false,
           "exact_match": false,
           "error": "wrong_filter",
-          "latency_ms": 0.009144000046035217
+          "latency_ms": 0.010194999958912376
         },
         {
           "id": "q034",
@@ -457,7 +457,7 @@
           "execution_correct": false,
           "exact_match": false,
           "error": "wrong_filter",
-          "latency_ms": 0.014501000009659037
+          "latency_ms": 0.010094999993270903
         },
         {
           "id": "q035",
@@ -468,7 +468,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.0015330000451285741
+          "latency_ms": 0.0009209999802806124
         },
         {
           "id": "q036",
@@ -479,7 +479,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.001291999979002867
+          "latency_ms": 0.0016930000015236146
         },
         {
           "id": "q037",
@@ -490,7 +490,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.0010510000265639974
+          "latency_ms": 0.0012419999961821304
         },
         {
           "id": "q038",
@@ -501,7 +501,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.00989499994830112
+          "latency_ms": 0.011316999973587372
         },
         {
           "id": "q039",
@@ -512,7 +512,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.0067199999875811045
+          "latency_ms": 0.007611999990331242
         },
         {
           "id": "q040",
@@ -523,7 +523,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.005387999976846913
+          "latency_ms": 0.006530000007387571
         },
         {
           "id": "q041",
@@ -534,7 +534,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.005138000005899812
+          "latency_ms": 0.0055179999662868795
         },
         {
           "id": "q042",
@@ -545,7 +545,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.005438000016511069
+          "latency_ms": 0.005818999966322735
         },
         {
           "id": "q043",
@@ -556,7 +556,7 @@
           "execution_correct": false,
           "exact_match": false,
           "error": "wrong_filter",
-          "latency_ms": 0.013269999953990919
+          "latency_ms": 0.014592000013635698
         },
         {
           "id": "q044",
@@ -567,7 +567,7 @@
           "execution_correct": false,
           "exact_match": false,
           "error": "wrong_filter",
-          "latency_ms": 0.011667999956443964
+          "latency_ms": 0.014010999962010828
         },
         {
           "id": "q045",
@@ -578,7 +578,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.006288999998105282
+          "latency_ms": 0.006971000004796224
         },
         {
           "id": "q046",
@@ -589,7 +589,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.005657999963659677
+          "latency_ms": 0.0067199999875811045
         },
         {
           "id": "q047",
@@ -600,7 +600,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.006961000053706812
+          "latency_ms": 0.009603999956198095
         },
         {
           "id": "q048",
@@ -611,7 +611,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.010434999921926646
+          "latency_ms": 0.00791099995467448
         },
         {
           "id": "q049",
@@ -622,7 +622,7 @@
           "execution_correct": false,
           "exact_match": false,
           "error": "wrong_filter",
-          "latency_ms": 0.010004999921875424
+          "latency_ms": 0.011827999969682423
         },
         {
           "id": "q050",
@@ -633,7 +633,7 @@
           "execution_correct": false,
           "exact_match": false,
           "error": "wrong_filter",
-          "latency_ms": 0.010095000106957741
+          "latency_ms": 0.011547000042355648
         },
         {
           "id": "q051",
@@ -644,7 +644,7 @@
           "execution_correct": false,
           "exact_match": false,
           "error": "wrong_join",
-          "latency_ms": 0.006729999995513936
+          "latency_ms": 0.007121000010101852
         },
         {
           "id": "q052",
@@ -655,7 +655,7 @@
           "execution_correct": false,
           "exact_match": false,
           "error": "wrong_join",
-          "latency_ms": 0.006128999984866823
+          "latency_ms": 0.007551000010153075
         },
         {
           "id": "q053",
@@ -666,7 +666,7 @@
           "execution_correct": false,
           "exact_match": false,
           "error": "wrong_filter",
-          "latency_ms": 0.013299999977789412
+          "latency_ms": 0.01676499999803127
         },
         {
           "id": "q054",
@@ -677,7 +677,7 @@
           "execution_correct": false,
           "exact_match": false,
           "error": "wrong_filter",
-          "latency_ms": 0.011076000077991921
+          "latency_ms": 0.014230999966002855
         },
         {
           "id": "q055",
@@ -688,7 +688,7 @@
           "execution_correct": false,
           "exact_match": false,
           "error": "wrong_filter",
-          "latency_ms": 0.010085999974762672
+          "latency_ms": 0.013330000001587905
         },
         {
           "id": "q056",
@@ -699,7 +699,7 @@
           "execution_correct": false,
           "exact_match": false,
           "error": "wrong_filter",
-          "latency_ms": 0.00792200000887533
+          "latency_ms": 0.00933400002622875
         },
         {
           "id": "q057",
@@ -710,7 +710,7 @@
           "execution_correct": false,
           "exact_match": false,
           "error": "wrong_filter",
-          "latency_ms": 0.0075920000881524174
+          "latency_ms": 0.00965499998528685
         },
         {
           "id": "q058",
@@ -721,7 +721,7 @@
           "execution_correct": false,
           "exact_match": false,
           "error": "wrong_filter",
-          "latency_ms": 0.0066200000219396316
+          "latency_ms": 0.007320999998228217
         },
         {
           "id": "q059",
@@ -732,7 +732,7 @@
           "execution_correct": false,
           "exact_match": false,
           "error": "wrong_filter",
-          "latency_ms": 0.006068999937269837
+          "latency_ms": 0.007130000028610084
         },
         {
           "id": "q060",
@@ -743,7 +743,7 @@
           "execution_correct": false,
           "exact_match": false,
           "error": "wrong_filter",
-          "latency_ms": 0.009675000001152512
+          "latency_ms": 0.010445999976127496
         },
         {
           "id": "q061",
@@ -754,7 +754,7 @@
           "execution_correct": false,
           "exact_match": false,
           "error": "wrong_filter",
-          "latency_ms": 0.008151999963956769
+          "latency_ms": 0.00916400000505746
         },
         {
           "id": "q062",
@@ -765,7 +765,7 @@
           "execution_correct": false,
           "exact_match": false,
           "error": "wrong_filter",
-          "latency_ms": 0.008052999987739895
+          "latency_ms": 0.008492999995723949
         },
         {
           "id": "q063",
@@ -776,7 +776,7 @@
           "execution_correct": false,
           "exact_match": false,
           "error": "wrong_filter",
-          "latency_ms": 0.00924400001167669
+          "latency_ms": 0.007971999991696066
         },
         {
           "id": "q064",
@@ -787,7 +787,7 @@
           "execution_correct": false,
           "exact_match": false,
           "error": "wrong_filter",
-          "latency_ms": 0.010266000003866793
+          "latency_ms": 0.0073709999810489535
         },
         {
           "id": "q065",
@@ -798,7 +798,7 @@
           "execution_correct": false,
           "exact_match": false,
           "error": "wrong_filter",
-          "latency_ms": 0.009513999998489453
+          "latency_ms": 0.00964399998792942
         }
       ]
     },
@@ -816,51 +816,51 @@
       ],
       "exact_match_rate": 0.9230769230769231,
       "latency": {
-        "mean_ms": 0.00939858462236141,
-        "p95_ms": 0.015093000001797918,
-        "p99_ms": 0.040310000031240634,
-        "max_ms": 0.040310000031240634,
+        "mean_ms": 0.011312800001388287,
+        "p95_ms": 0.02583899998853667,
+        "p99_ms": 0.040880999961245834,
+        "max_ms": 0.040880999961245834,
         "mean_bootstrap_95ci": [
-          0.008320800006563682,
-          0.010890476932427891
+          0.009845553849502791,
+          0.012998707689768288
         ],
         "slowest_questions": [
           {
             "id": "q001",
             "category": "count_total",
             "difficulty": "easy",
-            "latency_ms": 0.040310000031240634
+            "latency_ms": 0.040880999961245834
           },
           {
-            "id": "q038",
-            "category": "count_by_account",
+            "id": "q007",
+            "category": "count_by_status",
             "difficulty": "easy",
-            "latency_ms": 0.018979000060426188
+            "latency_ms": 0.03153700004077109
           },
           {
-            "id": "q064",
-            "category": "count_by_date_range",
+            "id": "q046",
+            "category": "distinct_count",
+            "difficulty": "easy",
+            "latency_ms": 0.026449000017692015
+          },
+          {
+            "id": "q022",
+            "category": "sum_value_by_symbol",
             "difficulty": "hard",
-            "latency_ms": 0.01823699994929484
+            "latency_ms": 0.02583899998853667
           },
           {
-            "id": "q002",
-            "category": "count_total",
-            "difficulty": "easy",
-            "latency_ms": 0.015093000001797918
-          },
-          {
-            "id": "q005",
-            "category": "count_by_side",
-            "difficulty": "easy",
-            "latency_ms": 0.015002000054664677
+            "id": "q013",
+            "category": "count_by_country",
+            "difficulty": "hard",
+            "latency_ms": 0.022484000055555953
           }
         ],
         "by_outcome": {
           "correct": {
             "n": 65,
-            "mean_ms": 0.00939858462236141,
-            "median_ms": 0.00865299989527557
+            "mean_ms": 0.011312800001388287,
+            "median_ms": 0.01032599999462036
           },
           "incorrect": {
             "n": 0,
@@ -889,7 +889,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.040310000031240634
+          "latency_ms": 0.040880999961245834
         },
         {
           "id": "q002",
@@ -900,7 +900,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.015093000001797918
+          "latency_ms": 0.01560399999789297
         },
         {
           "id": "q003",
@@ -911,7 +911,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.012219000041113759
+          "latency_ms": 0.013699999954042141
         },
         {
           "id": "q004",
@@ -922,7 +922,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.012438999988262367
+          "latency_ms": 0.013439999975162209
         },
         {
           "id": "q005",
@@ -933,7 +933,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.015002000054664677
+          "latency_ms": 0.015433000044140499
         },
         {
           "id": "q006",
@@ -944,7 +944,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.012088000062249193
+          "latency_ms": 0.013651000017489423
         },
         {
           "id": "q007",
@@ -955,7 +955,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.010605000056784775
+          "latency_ms": 0.03153700004077109
         },
         {
           "id": "q008",
@@ -966,7 +966,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.009675000001152512
+          "latency_ms": 0.011577000009310723
         },
         {
           "id": "q009",
@@ -977,7 +977,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.008754000077715318
+          "latency_ms": 0.010696000003918016
         },
         {
           "id": "q010",
@@ -988,7 +988,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.007440999979735352
+          "latency_ms": 0.007660999983727379
         },
         {
           "id": "q011",
@@ -999,7 +999,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.0070900000537221786
+          "latency_ms": 0.007310000000870787
         },
         {
           "id": "q012",
@@ -1010,7 +1010,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.0057290000086140935
+          "latency_ms": 0.006659999996827537
         },
         {
           "id": "q013",
@@ -1021,7 +1021,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.00504800004819117
+          "latency_ms": 0.022484000055555953
         },
         {
           "id": "q014",
@@ -1032,7 +1032,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.012158000004092173
+          "latency_ms": 0.013480999996318133
         },
         {
           "id": "q015",
@@ -1043,7 +1043,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.009234000003743859
+          "latency_ms": 0.010957000029065966
         },
         {
           "id": "q016",
@@ -1054,7 +1054,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.008261999937531073
+          "latency_ms": 0.01039500000388216
         },
         {
           "id": "q017",
@@ -1065,7 +1065,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.008461999982500856
+          "latency_ms": 0.009943999998540676
         },
         {
           "id": "q018",
@@ -1076,7 +1076,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.008321999985128059
+          "latency_ms": 0.010615999997298786
         },
         {
           "id": "q019",
@@ -1087,7 +1087,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.009914999964166782
+          "latency_ms": 0.011126999993393838
         },
         {
           "id": "q020",
@@ -1098,7 +1098,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.008904000083020946
+          "latency_ms": 0.01007500003424866
         },
         {
           "id": "q021",
@@ -1109,7 +1109,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.00809200003004662
+          "latency_ms": 0.010145000032935059
         },
         {
           "id": "q022",
@@ -1120,7 +1120,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.008062000006248127
+          "latency_ms": 0.02583899998853667
         },
         {
           "id": "q023",
@@ -1131,7 +1131,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.008141999956023938
+          "latency_ms": 0.010295999970821867
         },
         {
           "id": "q024",
@@ -1142,7 +1142,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.009114000022236723
+          "latency_ms": 0.01097599999866361
         },
         {
           "id": "q025",
@@ -1153,7 +1153,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.008192999985112692
+          "latency_ms": 0.009674000011727912
         },
         {
           "id": "q026",
@@ -1164,7 +1164,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.008443000069746631
+          "latency_ms": 0.009664000003795081
         },
         {
           "id": "q027",
@@ -1175,7 +1175,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.008232999903157179
+          "latency_ms": 0.009644000044772838
         },
         {
           "id": "q028",
@@ -1186,7 +1186,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.00776199999563687
+          "latency_ms": 0.009263999970698933
         },
         {
           "id": "q029",
@@ -1197,7 +1197,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.009865000038189464
+          "latency_ms": 0.010857000006581075
         },
         {
           "id": "q030",
@@ -1208,7 +1208,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.00865299989527557
+          "latency_ms": 0.009854999973413214
         },
         {
           "id": "q031",
@@ -1219,7 +1219,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.007891999985076836
+          "latency_ms": 0.009293999994497426
         },
         {
           "id": "q032",
@@ -1230,7 +1230,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.009213999987878196
+          "latency_ms": 0.01032599999462036
         },
         {
           "id": "q033",
@@ -1241,7 +1241,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.008212000011553755
+          "latency_ms": 0.009765000015704572
         },
         {
           "id": "q034",
@@ -1252,7 +1252,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.008181999987755262
+          "latency_ms": 0.010286000019732455
         },
         {
           "id": "q035",
@@ -1263,7 +1263,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.0010019999763244414
+          "latency_ms": 0.000881000005392707
         },
         {
           "id": "q036",
@@ -1274,7 +1274,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.0007310000000870787
+          "latency_ms": 0.0012119999723836372
         },
         {
           "id": "q037",
@@ -1285,7 +1285,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.001291999979002867
+          "latency_ms": 0.001192000013361394
         },
         {
           "id": "q038",
@@ -1296,7 +1296,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.018979000060426188
+          "latency_ms": 0.008842999989155942
         },
         {
           "id": "q039",
@@ -1307,7 +1307,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.011035999932573759
+          "latency_ms": 0.006810000002133165
         },
         {
           "id": "q040",
@@ -1318,7 +1318,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.010425000027680653
+          "latency_ms": 0.005809000015233323
         },
         {
           "id": "q041",
@@ -1329,7 +1329,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.0057290000086140935
+          "latency_ms": 0.00545900002180133
         },
         {
           "id": "q042",
@@ -1340,7 +1340,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.005428000008578238
+          "latency_ms": 0.005597999972906109
         },
         {
           "id": "q043",
@@ -1351,7 +1351,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.013330000001587905
+          "latency_ms": 0.014181000040025538
         },
         {
           "id": "q044",
@@ -1362,7 +1362,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.01171799999610812
+          "latency_ms": 0.013319999993655074
         },
         {
           "id": "q045",
@@ -1373,7 +1373,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.005827999984830967
+          "latency_ms": 0.00675999996246901
         },
         {
           "id": "q046",
@@ -1384,7 +1384,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.005498000064108055
+          "latency_ms": 0.026449000017692015
         },
         {
           "id": "q047",
@@ -1395,7 +1395,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.00637000005099253
+          "latency_ms": 0.006939999991573131
         },
         {
           "id": "q048",
@@ -1406,7 +1406,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.006549999966409814
+          "latency_ms": 0.007530999994287413
         },
         {
           "id": "q049",
@@ -1417,7 +1417,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.009615000067242363
+          "latency_ms": 0.011508000000048924
         },
         {
           "id": "q050",
@@ -1428,7 +1428,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.008994000040729588
+          "latency_ms": 0.01204800003051787
         },
         {
           "id": "q051",
@@ -1439,7 +1439,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.0074010000616908656
+          "latency_ms": 0.007561000018085906
         },
         {
           "id": "q052",
@@ -1450,7 +1450,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.006410000082723855
+          "latency_ms": 0.006911000014042656
         },
         {
           "id": "q053",
@@ -1461,7 +1461,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.011857999993480917
+          "latency_ms": 0.0135399999976471
         },
         {
           "id": "q054",
@@ -1472,7 +1472,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.01006499996947241
+          "latency_ms": 0.011165999978857144
         },
         {
           "id": "q055",
@@ -1483,7 +1483,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.009394000016982318
+          "latency_ms": 0.011105999988103576
         },
         {
           "id": "q056",
@@ -1494,7 +1494,7 @@
           "execution_correct": true,
           "exact_match": false,
           "error": null,
-          "latency_ms": 0.010454999937792309
+          "latency_ms": 0.011106999977528176
         },
         {
           "id": "q057",
@@ -1505,7 +1505,7 @@
           "execution_correct": true,
           "exact_match": false,
           "error": null,
-          "latency_ms": 0.009033000083036313
+          "latency_ms": 0.015212999983305053
         },
         {
           "id": "q058",
@@ -1516,7 +1516,7 @@
           "execution_correct": true,
           "exact_match": false,
           "error": null,
-          "latency_ms": 0.00766099992688396
+          "latency_ms": 0.0111470000092595
         },
         {
           "id": "q059",
@@ -1527,7 +1527,7 @@
           "execution_correct": true,
           "exact_match": false,
           "error": null,
-          "latency_ms": 0.006820000066909415
+          "latency_ms": 0.008694000030118332
         },
         {
           "id": "q060",
@@ -1538,7 +1538,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.010616000054142205
+          "latency_ms": 0.011518000007981755
         },
         {
           "id": "q061",
@@ -1549,7 +1549,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.008712999942872557
+          "latency_ms": 0.00990500001307737
         },
         {
           "id": "q062",
@@ -1560,7 +1560,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.010335999945709773
+          "latency_ms": 0.011746999973638594
         },
         {
           "id": "q063",
@@ -1571,7 +1571,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.00833299998248549
+          "latency_ms": 0.009433999991870223
         },
         {
           "id": "q064",
@@ -1582,7 +1582,7 @@
           "execution_correct": true,
           "exact_match": false,
           "error": null,
-          "latency_ms": 0.01823699994929484
+          "latency_ms": 0.008272999991731922
         },
         {
           "id": "q065",
@@ -1593,7 +1593,7 @@
           "execution_correct": true,
           "exact_match": true,
           "error": null,
-          "latency_ms": 0.008242000035352248
+          "latency_ms": 0.010354999972150836
         }
       ]
     }
@@ -5053,6 +5053,3770 @@
           "total": 4
         }
       ]
+    }
+  },
+  "candidate_complexity_delta": {
+    "total_questions": 65,
+    "systems": {
+      "system_a": {
+        "overall": {
+          "n": 65,
+          "n_with_sql": 65,
+          "n_no_sql": 0,
+          "mean_delta_total": -0.6615384615384615,
+          "median_delta_total": 0,
+          "mean_abs_delta_total": 0.6615384615384615,
+          "over_built_count": 0,
+          "over_built_share": 0.0,
+          "under_built_count": 31,
+          "under_built_share": 0.47692307692307695,
+          "matched_total_count": 34,
+          "matched_total_share": 0.5230769230769231,
+          "profile_match_count": 34,
+          "profile_match_share": 0.5230769230769231,
+          "mean_candidate_joins": 0.0,
+          "mean_gold_joins": 0.18461538461538463,
+          "mean_delta_joins": -0.18461538461538463,
+          "mean_candidate_filters": 0.5230769230769231,
+          "mean_gold_filters": 1.0,
+          "mean_delta_filters": -0.47692307692307695,
+          "mean_candidate_aggregates": 1.0,
+          "mean_gold_aggregates": 1.0,
+          "mean_delta_aggregates": 0.0,
+          "mean_candidate_total": 1.523076923076923,
+          "mean_gold_total": 2.1846153846153844
+        },
+        "correct": {
+          "n": 29,
+          "n_with_sql": 29,
+          "n_no_sql": 0,
+          "mean_delta_total": 0.0,
+          "median_delta_total": 0,
+          "mean_abs_delta_total": 0.0,
+          "over_built_count": 0,
+          "over_built_share": 0.0,
+          "under_built_count": 0,
+          "under_built_share": 0.0,
+          "matched_total_count": 29,
+          "matched_total_share": 1.0,
+          "profile_match_count": 29,
+          "profile_match_share": 1.0,
+          "mean_candidate_joins": 0.0,
+          "mean_gold_joins": 0.0,
+          "mean_delta_joins": 0.0,
+          "mean_candidate_filters": 0.6206896551724138,
+          "mean_gold_filters": 0.6206896551724138,
+          "mean_delta_filters": 0.0,
+          "mean_candidate_aggregates": 1.0,
+          "mean_gold_aggregates": 1.0,
+          "mean_delta_aggregates": 0.0,
+          "mean_candidate_total": 1.6206896551724137,
+          "mean_gold_total": 1.6206896551724137
+        },
+        "incorrect": {
+          "n": 36,
+          "n_with_sql": 36,
+          "n_no_sql": 0,
+          "mean_delta_total": -1.1944444444444444,
+          "median_delta_total": -1.0,
+          "mean_abs_delta_total": 1.1944444444444444,
+          "over_built_count": 0,
+          "over_built_share": 0.0,
+          "under_built_count": 31,
+          "under_built_share": 0.8611111111111112,
+          "matched_total_count": 5,
+          "matched_total_share": 0.1388888888888889,
+          "profile_match_count": 5,
+          "profile_match_share": 0.1388888888888889,
+          "mean_candidate_joins": 0.0,
+          "mean_gold_joins": 0.3333333333333333,
+          "mean_delta_joins": -0.3333333333333333,
+          "mean_candidate_filters": 0.4444444444444444,
+          "mean_gold_filters": 1.3055555555555556,
+          "mean_delta_filters": -0.8611111111111112,
+          "mean_candidate_aggregates": 1.0,
+          "mean_gold_aggregates": 1.0,
+          "mean_delta_aggregates": 0.0,
+          "mean_candidate_total": 1.4444444444444444,
+          "mean_gold_total": 2.638888888888889
+        },
+        "incorrect_minus_correct_mean_delta_total": -1.1944444444444444,
+        "incorrect_minus_correct_mean_abs_delta_total": 1.1944444444444444,
+        "most_over_built": [],
+        "most_under_built": [
+          {
+            "id": "q010",
+            "category": "count_by_country",
+            "difficulty": "hard",
+            "execution_correct": false,
+            "candidate_total": 1,
+            "gold_total": 4,
+            "delta": {
+              "joins": -2,
+              "filters": -1,
+              "aggregates": 0,
+              "total": -3
+            }
+          },
+          {
+            "id": "q011",
+            "category": "count_by_country",
+            "difficulty": "hard",
+            "execution_correct": false,
+            "candidate_total": 1,
+            "gold_total": 4,
+            "delta": {
+              "joins": -2,
+              "filters": -1,
+              "aggregates": 0,
+              "total": -3
+            }
+          },
+          {
+            "id": "q012",
+            "category": "count_by_country",
+            "difficulty": "hard",
+            "execution_correct": false,
+            "candidate_total": 1,
+            "gold_total": 4,
+            "delta": {
+              "joins": -2,
+              "filters": -1,
+              "aggregates": 0,
+              "total": -3
+            }
+          },
+          {
+            "id": "q013",
+            "category": "count_by_country",
+            "difficulty": "hard",
+            "execution_correct": false,
+            "candidate_total": 1,
+            "gold_total": 4,
+            "delta": {
+              "joins": -2,
+              "filters": -1,
+              "aggregates": 0,
+              "total": -3
+            }
+          },
+          {
+            "id": "q051",
+            "category": "sum_value_by_country",
+            "difficulty": "hard",
+            "execution_correct": false,
+            "candidate_total": 1,
+            "gold_total": 4,
+            "delta": {
+              "joins": -2,
+              "filters": -1,
+              "aggregates": 0,
+              "total": -3
+            }
+          }
+        ],
+        "questions": [
+          {
+            "id": "q001",
+            "category": "count_total",
+            "difficulty": "easy",
+            "execution_correct": true,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 1,
+              "total": 1
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 1,
+              "total": 1
+            },
+            "delta": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 0,
+              "total": 0
+            },
+            "classification": "matched_total",
+            "profile_match": true
+          },
+          {
+            "id": "q002",
+            "category": "count_total",
+            "difficulty": "easy",
+            "execution_correct": true,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 1,
+              "total": 1
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 1,
+              "total": 1
+            },
+            "delta": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 0,
+              "total": 0
+            },
+            "classification": "matched_total",
+            "profile_match": true
+          },
+          {
+            "id": "q003",
+            "category": "count_total",
+            "difficulty": "easy",
+            "execution_correct": true,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 1,
+              "total": 1
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 1,
+              "total": 1
+            },
+            "delta": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 0,
+              "total": 0
+            },
+            "classification": "matched_total",
+            "profile_match": true
+          },
+          {
+            "id": "q004",
+            "category": "count_total",
+            "difficulty": "easy",
+            "execution_correct": true,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 1,
+              "total": 1
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 1,
+              "total": 1
+            },
+            "delta": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 0,
+              "total": 0
+            },
+            "classification": "matched_total",
+            "profile_match": true
+          },
+          {
+            "id": "q005",
+            "category": "count_by_side",
+            "difficulty": "easy",
+            "execution_correct": false,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 1,
+              "total": 1
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "delta": {
+              "joins": 0,
+              "filters": -1,
+              "aggregates": 0,
+              "total": -1
+            },
+            "classification": "under_built",
+            "profile_match": false
+          },
+          {
+            "id": "q006",
+            "category": "count_by_side",
+            "difficulty": "easy",
+            "execution_correct": false,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 1,
+              "total": 1
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "delta": {
+              "joins": 0,
+              "filters": -1,
+              "aggregates": 0,
+              "total": -1
+            },
+            "classification": "under_built",
+            "profile_match": false
+          },
+          {
+            "id": "q007",
+            "category": "count_by_status",
+            "difficulty": "easy",
+            "execution_correct": true,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "delta": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 0,
+              "total": 0
+            },
+            "classification": "matched_total",
+            "profile_match": true
+          },
+          {
+            "id": "q008",
+            "category": "count_by_status",
+            "difficulty": "easy",
+            "execution_correct": true,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "delta": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 0,
+              "total": 0
+            },
+            "classification": "matched_total",
+            "profile_match": true
+          },
+          {
+            "id": "q009",
+            "category": "count_by_status",
+            "difficulty": "easy",
+            "execution_correct": true,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "delta": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 0,
+              "total": 0
+            },
+            "classification": "matched_total",
+            "profile_match": true
+          },
+          {
+            "id": "q010",
+            "category": "count_by_country",
+            "difficulty": "hard",
+            "execution_correct": false,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 1,
+              "total": 1
+            },
+            "gold": {
+              "joins": 2,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 4
+            },
+            "delta": {
+              "joins": -2,
+              "filters": -1,
+              "aggregates": 0,
+              "total": -3
+            },
+            "classification": "under_built",
+            "profile_match": false
+          },
+          {
+            "id": "q011",
+            "category": "count_by_country",
+            "difficulty": "hard",
+            "execution_correct": false,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 1,
+              "total": 1
+            },
+            "gold": {
+              "joins": 2,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 4
+            },
+            "delta": {
+              "joins": -2,
+              "filters": -1,
+              "aggregates": 0,
+              "total": -3
+            },
+            "classification": "under_built",
+            "profile_match": false
+          },
+          {
+            "id": "q012",
+            "category": "count_by_country",
+            "difficulty": "hard",
+            "execution_correct": false,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 1,
+              "total": 1
+            },
+            "gold": {
+              "joins": 2,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 4
+            },
+            "delta": {
+              "joins": -2,
+              "filters": -1,
+              "aggregates": 0,
+              "total": -3
+            },
+            "classification": "under_built",
+            "profile_match": false
+          },
+          {
+            "id": "q013",
+            "category": "count_by_country",
+            "difficulty": "hard",
+            "execution_correct": false,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 1,
+              "total": 1
+            },
+            "gold": {
+              "joins": 2,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 4
+            },
+            "delta": {
+              "joins": -2,
+              "filters": -1,
+              "aggregates": 0,
+              "total": -3
+            },
+            "classification": "under_built",
+            "profile_match": false
+          },
+          {
+            "id": "q014",
+            "category": "sum_quantity_by_symbol",
+            "difficulty": "easy",
+            "execution_correct": true,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "delta": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 0,
+              "total": 0
+            },
+            "classification": "matched_total",
+            "profile_match": true
+          },
+          {
+            "id": "q015",
+            "category": "sum_quantity_by_symbol",
+            "difficulty": "easy",
+            "execution_correct": true,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "delta": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 0,
+              "total": 0
+            },
+            "classification": "matched_total",
+            "profile_match": true
+          },
+          {
+            "id": "q016",
+            "category": "sum_quantity_by_symbol",
+            "difficulty": "easy",
+            "execution_correct": true,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "delta": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 0,
+              "total": 0
+            },
+            "classification": "matched_total",
+            "profile_match": true
+          },
+          {
+            "id": "q017",
+            "category": "sum_quantity_by_symbol",
+            "difficulty": "easy",
+            "execution_correct": true,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "delta": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 0,
+              "total": 0
+            },
+            "classification": "matched_total",
+            "profile_match": true
+          },
+          {
+            "id": "q018",
+            "category": "sum_quantity_by_symbol",
+            "difficulty": "easy",
+            "execution_correct": true,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "delta": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 0,
+              "total": 0
+            },
+            "classification": "matched_total",
+            "profile_match": true
+          },
+          {
+            "id": "q019",
+            "category": "sum_value_by_symbol",
+            "difficulty": "hard",
+            "execution_correct": true,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "delta": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 0,
+              "total": 0
+            },
+            "classification": "matched_total",
+            "profile_match": true
+          },
+          {
+            "id": "q020",
+            "category": "sum_value_by_symbol",
+            "difficulty": "hard",
+            "execution_correct": true,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "delta": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 0,
+              "total": 0
+            },
+            "classification": "matched_total",
+            "profile_match": true
+          },
+          {
+            "id": "q021",
+            "category": "sum_value_by_symbol",
+            "difficulty": "hard",
+            "execution_correct": true,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "delta": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 0,
+              "total": 0
+            },
+            "classification": "matched_total",
+            "profile_match": true
+          },
+          {
+            "id": "q022",
+            "category": "sum_value_by_symbol",
+            "difficulty": "hard",
+            "execution_correct": true,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "delta": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 0,
+              "total": 0
+            },
+            "classification": "matched_total",
+            "profile_match": true
+          },
+          {
+            "id": "q023",
+            "category": "sum_value_by_symbol",
+            "difficulty": "hard",
+            "execution_correct": true,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "delta": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 0,
+              "total": 0
+            },
+            "classification": "matched_total",
+            "profile_match": true
+          },
+          {
+            "id": "q024",
+            "category": "avg_price_by_symbol",
+            "difficulty": "easy",
+            "execution_correct": false,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "delta": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 0,
+              "total": 0
+            },
+            "classification": "matched_total",
+            "profile_match": true
+          },
+          {
+            "id": "q025",
+            "category": "avg_price_by_symbol",
+            "difficulty": "easy",
+            "execution_correct": false,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "delta": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 0,
+              "total": 0
+            },
+            "classification": "matched_total",
+            "profile_match": true
+          },
+          {
+            "id": "q026",
+            "category": "avg_price_by_symbol",
+            "difficulty": "easy",
+            "execution_correct": false,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "delta": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 0,
+              "total": 0
+            },
+            "classification": "matched_total",
+            "profile_match": true
+          },
+          {
+            "id": "q027",
+            "category": "avg_price_by_symbol",
+            "difficulty": "easy",
+            "execution_correct": false,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "delta": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 0,
+              "total": 0
+            },
+            "classification": "matched_total",
+            "profile_match": true
+          },
+          {
+            "id": "q028",
+            "category": "avg_price_by_symbol",
+            "difficulty": "easy",
+            "execution_correct": false,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "delta": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 0,
+              "total": 0
+            },
+            "classification": "matched_total",
+            "profile_match": true
+          },
+          {
+            "id": "q029",
+            "category": "sum_quantity_by_side_symbol",
+            "difficulty": "hard",
+            "execution_correct": false,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 2,
+              "aggregates": 1,
+              "total": 3
+            },
+            "delta": {
+              "joins": 0,
+              "filters": -1,
+              "aggregates": 0,
+              "total": -1
+            },
+            "classification": "under_built",
+            "profile_match": false
+          },
+          {
+            "id": "q030",
+            "category": "sum_quantity_by_side_symbol",
+            "difficulty": "hard",
+            "execution_correct": false,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 2,
+              "aggregates": 1,
+              "total": 3
+            },
+            "delta": {
+              "joins": 0,
+              "filters": -1,
+              "aggregates": 0,
+              "total": -1
+            },
+            "classification": "under_built",
+            "profile_match": false
+          },
+          {
+            "id": "q031",
+            "category": "sum_quantity_by_side_symbol",
+            "difficulty": "hard",
+            "execution_correct": false,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 2,
+              "aggregates": 1,
+              "total": 3
+            },
+            "delta": {
+              "joins": 0,
+              "filters": -1,
+              "aggregates": 0,
+              "total": -1
+            },
+            "classification": "under_built",
+            "profile_match": false
+          },
+          {
+            "id": "q032",
+            "category": "sum_quantity_by_side_symbol",
+            "difficulty": "hard",
+            "execution_correct": false,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 2,
+              "aggregates": 1,
+              "total": 3
+            },
+            "delta": {
+              "joins": 0,
+              "filters": -1,
+              "aggregates": 0,
+              "total": -1
+            },
+            "classification": "under_built",
+            "profile_match": false
+          },
+          {
+            "id": "q033",
+            "category": "sum_quantity_by_side_symbol",
+            "difficulty": "hard",
+            "execution_correct": false,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 2,
+              "aggregates": 1,
+              "total": 3
+            },
+            "delta": {
+              "joins": 0,
+              "filters": -1,
+              "aggregates": 0,
+              "total": -1
+            },
+            "classification": "under_built",
+            "profile_match": false
+          },
+          {
+            "id": "q034",
+            "category": "sum_quantity_by_side_symbol",
+            "difficulty": "hard",
+            "execution_correct": false,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 2,
+              "aggregates": 1,
+              "total": 3
+            },
+            "delta": {
+              "joins": 0,
+              "filters": -1,
+              "aggregates": 0,
+              "total": -1
+            },
+            "classification": "under_built",
+            "profile_match": false
+          },
+          {
+            "id": "q035",
+            "category": "top_symbol_by_volume",
+            "difficulty": "hard",
+            "execution_correct": true,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 1,
+              "total": 1
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 1,
+              "total": 1
+            },
+            "delta": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 0,
+              "total": 0
+            },
+            "classification": "matched_total",
+            "profile_match": true
+          },
+          {
+            "id": "q036",
+            "category": "top_symbol_by_value",
+            "difficulty": "hard",
+            "execution_correct": true,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 1,
+              "total": 1
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 1,
+              "total": 1
+            },
+            "delta": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 0,
+              "total": 0
+            },
+            "classification": "matched_total",
+            "profile_match": true
+          },
+          {
+            "id": "q037",
+            "category": "top_account_by_orders",
+            "difficulty": "hard",
+            "execution_correct": true,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 1,
+              "total": 1
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 1,
+              "total": 1
+            },
+            "delta": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 0,
+              "total": 0
+            },
+            "classification": "matched_total",
+            "profile_match": true
+          },
+          {
+            "id": "q038",
+            "category": "count_by_account",
+            "difficulty": "easy",
+            "execution_correct": true,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "delta": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 0,
+              "total": 0
+            },
+            "classification": "matched_total",
+            "profile_match": true
+          },
+          {
+            "id": "q039",
+            "category": "count_by_account",
+            "difficulty": "easy",
+            "execution_correct": true,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "delta": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 0,
+              "total": 0
+            },
+            "classification": "matched_total",
+            "profile_match": true
+          },
+          {
+            "id": "q040",
+            "category": "count_by_account",
+            "difficulty": "easy",
+            "execution_correct": true,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "delta": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 0,
+              "total": 0
+            },
+            "classification": "matched_total",
+            "profile_match": true
+          },
+          {
+            "id": "q041",
+            "category": "count_by_account",
+            "difficulty": "easy",
+            "execution_correct": true,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "delta": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 0,
+              "total": 0
+            },
+            "classification": "matched_total",
+            "profile_match": true
+          },
+          {
+            "id": "q042",
+            "category": "count_by_account",
+            "difficulty": "easy",
+            "execution_correct": true,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "delta": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 0,
+              "total": 0
+            },
+            "classification": "matched_total",
+            "profile_match": true
+          },
+          {
+            "id": "q043",
+            "category": "sum_value_by_side",
+            "difficulty": "easy",
+            "execution_correct": false,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 1,
+              "total": 1
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "delta": {
+              "joins": 0,
+              "filters": -1,
+              "aggregates": 0,
+              "total": -1
+            },
+            "classification": "under_built",
+            "profile_match": false
+          },
+          {
+            "id": "q044",
+            "category": "sum_value_by_side",
+            "difficulty": "easy",
+            "execution_correct": false,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 1,
+              "total": 1
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "delta": {
+              "joins": 0,
+              "filters": -1,
+              "aggregates": 0,
+              "total": -1
+            },
+            "classification": "under_built",
+            "profile_match": false
+          },
+          {
+            "id": "q045",
+            "category": "distinct_count",
+            "difficulty": "easy",
+            "execution_correct": true,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 1,
+              "total": 1
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 1,
+              "total": 1
+            },
+            "delta": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 0,
+              "total": 0
+            },
+            "classification": "matched_total",
+            "profile_match": true
+          },
+          {
+            "id": "q046",
+            "category": "distinct_count",
+            "difficulty": "easy",
+            "execution_correct": true,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 1,
+              "total": 1
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 1,
+              "total": 1
+            },
+            "delta": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 0,
+              "total": 0
+            },
+            "classification": "matched_total",
+            "profile_match": true
+          },
+          {
+            "id": "q047",
+            "category": "max_quantity",
+            "difficulty": "easy",
+            "execution_correct": true,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 1,
+              "total": 1
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 1,
+              "total": 1
+            },
+            "delta": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 0,
+              "total": 0
+            },
+            "classification": "matched_total",
+            "profile_match": true
+          },
+          {
+            "id": "q048",
+            "category": "avg_quantity",
+            "difficulty": "easy",
+            "execution_correct": true,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 1,
+              "total": 1
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 1,
+              "total": 1
+            },
+            "delta": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 0,
+              "total": 0
+            },
+            "classification": "matched_total",
+            "profile_match": true
+          },
+          {
+            "id": "q049",
+            "category": "avg_quantity_by_side",
+            "difficulty": "easy",
+            "execution_correct": false,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 1,
+              "total": 1
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "delta": {
+              "joins": 0,
+              "filters": -1,
+              "aggregates": 0,
+              "total": -1
+            },
+            "classification": "under_built",
+            "profile_match": false
+          },
+          {
+            "id": "q050",
+            "category": "avg_quantity_by_side",
+            "difficulty": "easy",
+            "execution_correct": false,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 1,
+              "total": 1
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "delta": {
+              "joins": 0,
+              "filters": -1,
+              "aggregates": 0,
+              "total": -1
+            },
+            "classification": "under_built",
+            "profile_match": false
+          },
+          {
+            "id": "q051",
+            "category": "sum_value_by_country",
+            "difficulty": "hard",
+            "execution_correct": false,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 1,
+              "total": 1
+            },
+            "gold": {
+              "joins": 2,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 4
+            },
+            "delta": {
+              "joins": -2,
+              "filters": -1,
+              "aggregates": 0,
+              "total": -3
+            },
+            "classification": "under_built",
+            "profile_match": false
+          },
+          {
+            "id": "q052",
+            "category": "sum_value_by_country",
+            "difficulty": "hard",
+            "execution_correct": false,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 1,
+              "total": 1
+            },
+            "gold": {
+              "joins": 2,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 4
+            },
+            "delta": {
+              "joins": -2,
+              "filters": -1,
+              "aggregates": 0,
+              "total": -3
+            },
+            "classification": "under_built",
+            "profile_match": false
+          },
+          {
+            "id": "q053",
+            "category": "sum_quantity_filled_by_symbol",
+            "difficulty": "hard",
+            "execution_correct": false,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 2,
+              "aggregates": 1,
+              "total": 3
+            },
+            "delta": {
+              "joins": 0,
+              "filters": -1,
+              "aggregates": 0,
+              "total": -1
+            },
+            "classification": "under_built",
+            "profile_match": false
+          },
+          {
+            "id": "q054",
+            "category": "sum_quantity_filled_by_symbol",
+            "difficulty": "hard",
+            "execution_correct": false,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 2,
+              "aggregates": 1,
+              "total": 3
+            },
+            "delta": {
+              "joins": 0,
+              "filters": -1,
+              "aggregates": 0,
+              "total": -1
+            },
+            "classification": "under_built",
+            "profile_match": false
+          },
+          {
+            "id": "q055",
+            "category": "sum_quantity_filled_by_symbol",
+            "difficulty": "hard",
+            "execution_correct": false,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 2,
+              "aggregates": 1,
+              "total": 3
+            },
+            "delta": {
+              "joins": 0,
+              "filters": -1,
+              "aggregates": 0,
+              "total": -1
+            },
+            "classification": "under_built",
+            "profile_match": false
+          },
+          {
+            "id": "q056",
+            "category": "count_by_date_range",
+            "difficulty": "easy",
+            "execution_correct": false,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 1,
+              "total": 1
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "delta": {
+              "joins": 0,
+              "filters": -1,
+              "aggregates": 0,
+              "total": -1
+            },
+            "classification": "under_built",
+            "profile_match": false
+          },
+          {
+            "id": "q057",
+            "category": "count_by_date_range",
+            "difficulty": "easy",
+            "execution_correct": false,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 1,
+              "total": 1
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "delta": {
+              "joins": 0,
+              "filters": -1,
+              "aggregates": 0,
+              "total": -1
+            },
+            "classification": "under_built",
+            "profile_match": false
+          },
+          {
+            "id": "q058",
+            "category": "count_by_date_range",
+            "difficulty": "easy",
+            "execution_correct": false,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 1,
+              "total": 1
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "delta": {
+              "joins": 0,
+              "filters": -1,
+              "aggregates": 0,
+              "total": -1
+            },
+            "classification": "under_built",
+            "profile_match": false
+          },
+          {
+            "id": "q059",
+            "category": "count_by_date_range",
+            "difficulty": "easy",
+            "execution_correct": false,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 1,
+              "total": 1
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "delta": {
+              "joins": 0,
+              "filters": -1,
+              "aggregates": 0,
+              "total": -1
+            },
+            "classification": "under_built",
+            "profile_match": false
+          },
+          {
+            "id": "q060",
+            "category": "count_by_date_range",
+            "difficulty": "medium",
+            "execution_correct": false,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 1,
+              "total": 1
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "delta": {
+              "joins": 0,
+              "filters": -1,
+              "aggregates": 0,
+              "total": -1
+            },
+            "classification": "under_built",
+            "profile_match": false
+          },
+          {
+            "id": "q061",
+            "category": "count_by_date_range",
+            "difficulty": "medium",
+            "execution_correct": false,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 1,
+              "total": 1
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "delta": {
+              "joins": 0,
+              "filters": -1,
+              "aggregates": 0,
+              "total": -1
+            },
+            "classification": "under_built",
+            "profile_match": false
+          },
+          {
+            "id": "q062",
+            "category": "count_by_date_range",
+            "difficulty": "medium",
+            "execution_correct": false,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 1,
+              "total": 1
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "delta": {
+              "joins": 0,
+              "filters": -1,
+              "aggregates": 0,
+              "total": -1
+            },
+            "classification": "under_built",
+            "profile_match": false
+          },
+          {
+            "id": "q063",
+            "category": "count_by_date_range",
+            "difficulty": "medium",
+            "execution_correct": false,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 1,
+              "total": 1
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "delta": {
+              "joins": 0,
+              "filters": -1,
+              "aggregates": 0,
+              "total": -1
+            },
+            "classification": "under_built",
+            "profile_match": false
+          },
+          {
+            "id": "q064",
+            "category": "count_by_date_range",
+            "difficulty": "hard",
+            "execution_correct": false,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 2,
+              "aggregates": 1,
+              "total": 3
+            },
+            "delta": {
+              "joins": 0,
+              "filters": -1,
+              "aggregates": 0,
+              "total": -1
+            },
+            "classification": "under_built",
+            "profile_match": false
+          },
+          {
+            "id": "q065",
+            "category": "count_by_date_range",
+            "difficulty": "hard",
+            "execution_correct": false,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 2,
+              "aggregates": 1,
+              "total": 3
+            },
+            "delta": {
+              "joins": 0,
+              "filters": -1,
+              "aggregates": 0,
+              "total": -1
+            },
+            "classification": "under_built",
+            "profile_match": false
+          }
+        ]
+      },
+      "system_b": {
+        "overall": {
+          "n": 65,
+          "n_with_sql": 65,
+          "n_no_sql": 0,
+          "mean_delta_total": 0.0,
+          "median_delta_total": 0,
+          "mean_abs_delta_total": 0.0,
+          "over_built_count": 0,
+          "over_built_share": 0.0,
+          "under_built_count": 0,
+          "under_built_share": 0.0,
+          "matched_total_count": 65,
+          "matched_total_share": 1.0,
+          "profile_match_count": 65,
+          "profile_match_share": 1.0,
+          "mean_candidate_joins": 0.18461538461538463,
+          "mean_gold_joins": 0.18461538461538463,
+          "mean_delta_joins": 0.0,
+          "mean_candidate_filters": 1.0,
+          "mean_gold_filters": 1.0,
+          "mean_delta_filters": 0.0,
+          "mean_candidate_aggregates": 1.0,
+          "mean_gold_aggregates": 1.0,
+          "mean_delta_aggregates": 0.0,
+          "mean_candidate_total": 2.1846153846153844,
+          "mean_gold_total": 2.1846153846153844
+        },
+        "correct": {
+          "n": 65,
+          "n_with_sql": 65,
+          "n_no_sql": 0,
+          "mean_delta_total": 0.0,
+          "median_delta_total": 0,
+          "mean_abs_delta_total": 0.0,
+          "over_built_count": 0,
+          "over_built_share": 0.0,
+          "under_built_count": 0,
+          "under_built_share": 0.0,
+          "matched_total_count": 65,
+          "matched_total_share": 1.0,
+          "profile_match_count": 65,
+          "profile_match_share": 1.0,
+          "mean_candidate_joins": 0.18461538461538463,
+          "mean_gold_joins": 0.18461538461538463,
+          "mean_delta_joins": 0.0,
+          "mean_candidate_filters": 1.0,
+          "mean_gold_filters": 1.0,
+          "mean_delta_filters": 0.0,
+          "mean_candidate_aggregates": 1.0,
+          "mean_gold_aggregates": 1.0,
+          "mean_delta_aggregates": 0.0,
+          "mean_candidate_total": 2.1846153846153844,
+          "mean_gold_total": 2.1846153846153844
+        },
+        "incorrect": {
+          "n": 0,
+          "n_with_sql": 0,
+          "n_no_sql": 0,
+          "mean_delta_total": null,
+          "median_delta_total": null,
+          "mean_abs_delta_total": null,
+          "over_built_count": 0,
+          "over_built_share": null,
+          "under_built_count": 0,
+          "under_built_share": null,
+          "matched_total_count": 0,
+          "matched_total_share": null,
+          "profile_match_count": 0,
+          "profile_match_share": null,
+          "mean_candidate_joins": null,
+          "mean_gold_joins": null,
+          "mean_delta_joins": null,
+          "mean_candidate_filters": null,
+          "mean_gold_filters": null,
+          "mean_delta_filters": null,
+          "mean_candidate_aggregates": null,
+          "mean_gold_aggregates": null,
+          "mean_delta_aggregates": null,
+          "mean_candidate_total": null,
+          "mean_gold_total": null
+        },
+        "incorrect_minus_correct_mean_delta_total": null,
+        "incorrect_minus_correct_mean_abs_delta_total": null,
+        "most_over_built": [],
+        "most_under_built": [],
+        "questions": [
+          {
+            "id": "q001",
+            "category": "count_total",
+            "difficulty": "easy",
+            "execution_correct": true,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 1,
+              "total": 1
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 1,
+              "total": 1
+            },
+            "delta": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 0,
+              "total": 0
+            },
+            "classification": "matched_total",
+            "profile_match": true
+          },
+          {
+            "id": "q002",
+            "category": "count_total",
+            "difficulty": "easy",
+            "execution_correct": true,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 1,
+              "total": 1
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 1,
+              "total": 1
+            },
+            "delta": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 0,
+              "total": 0
+            },
+            "classification": "matched_total",
+            "profile_match": true
+          },
+          {
+            "id": "q003",
+            "category": "count_total",
+            "difficulty": "easy",
+            "execution_correct": true,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 1,
+              "total": 1
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 1,
+              "total": 1
+            },
+            "delta": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 0,
+              "total": 0
+            },
+            "classification": "matched_total",
+            "profile_match": true
+          },
+          {
+            "id": "q004",
+            "category": "count_total",
+            "difficulty": "easy",
+            "execution_correct": true,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 1,
+              "total": 1
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 1,
+              "total": 1
+            },
+            "delta": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 0,
+              "total": 0
+            },
+            "classification": "matched_total",
+            "profile_match": true
+          },
+          {
+            "id": "q005",
+            "category": "count_by_side",
+            "difficulty": "easy",
+            "execution_correct": true,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "delta": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 0,
+              "total": 0
+            },
+            "classification": "matched_total",
+            "profile_match": true
+          },
+          {
+            "id": "q006",
+            "category": "count_by_side",
+            "difficulty": "easy",
+            "execution_correct": true,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "delta": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 0,
+              "total": 0
+            },
+            "classification": "matched_total",
+            "profile_match": true
+          },
+          {
+            "id": "q007",
+            "category": "count_by_status",
+            "difficulty": "easy",
+            "execution_correct": true,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "delta": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 0,
+              "total": 0
+            },
+            "classification": "matched_total",
+            "profile_match": true
+          },
+          {
+            "id": "q008",
+            "category": "count_by_status",
+            "difficulty": "easy",
+            "execution_correct": true,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "delta": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 0,
+              "total": 0
+            },
+            "classification": "matched_total",
+            "profile_match": true
+          },
+          {
+            "id": "q009",
+            "category": "count_by_status",
+            "difficulty": "easy",
+            "execution_correct": true,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "delta": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 0,
+              "total": 0
+            },
+            "classification": "matched_total",
+            "profile_match": true
+          },
+          {
+            "id": "q010",
+            "category": "count_by_country",
+            "difficulty": "hard",
+            "execution_correct": true,
+            "has_sql": true,
+            "candidate": {
+              "joins": 2,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 4
+            },
+            "gold": {
+              "joins": 2,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 4
+            },
+            "delta": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 0,
+              "total": 0
+            },
+            "classification": "matched_total",
+            "profile_match": true
+          },
+          {
+            "id": "q011",
+            "category": "count_by_country",
+            "difficulty": "hard",
+            "execution_correct": true,
+            "has_sql": true,
+            "candidate": {
+              "joins": 2,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 4
+            },
+            "gold": {
+              "joins": 2,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 4
+            },
+            "delta": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 0,
+              "total": 0
+            },
+            "classification": "matched_total",
+            "profile_match": true
+          },
+          {
+            "id": "q012",
+            "category": "count_by_country",
+            "difficulty": "hard",
+            "execution_correct": true,
+            "has_sql": true,
+            "candidate": {
+              "joins": 2,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 4
+            },
+            "gold": {
+              "joins": 2,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 4
+            },
+            "delta": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 0,
+              "total": 0
+            },
+            "classification": "matched_total",
+            "profile_match": true
+          },
+          {
+            "id": "q013",
+            "category": "count_by_country",
+            "difficulty": "hard",
+            "execution_correct": true,
+            "has_sql": true,
+            "candidate": {
+              "joins": 2,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 4
+            },
+            "gold": {
+              "joins": 2,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 4
+            },
+            "delta": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 0,
+              "total": 0
+            },
+            "classification": "matched_total",
+            "profile_match": true
+          },
+          {
+            "id": "q014",
+            "category": "sum_quantity_by_symbol",
+            "difficulty": "easy",
+            "execution_correct": true,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "delta": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 0,
+              "total": 0
+            },
+            "classification": "matched_total",
+            "profile_match": true
+          },
+          {
+            "id": "q015",
+            "category": "sum_quantity_by_symbol",
+            "difficulty": "easy",
+            "execution_correct": true,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "delta": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 0,
+              "total": 0
+            },
+            "classification": "matched_total",
+            "profile_match": true
+          },
+          {
+            "id": "q016",
+            "category": "sum_quantity_by_symbol",
+            "difficulty": "easy",
+            "execution_correct": true,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "delta": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 0,
+              "total": 0
+            },
+            "classification": "matched_total",
+            "profile_match": true
+          },
+          {
+            "id": "q017",
+            "category": "sum_quantity_by_symbol",
+            "difficulty": "easy",
+            "execution_correct": true,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "delta": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 0,
+              "total": 0
+            },
+            "classification": "matched_total",
+            "profile_match": true
+          },
+          {
+            "id": "q018",
+            "category": "sum_quantity_by_symbol",
+            "difficulty": "easy",
+            "execution_correct": true,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "delta": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 0,
+              "total": 0
+            },
+            "classification": "matched_total",
+            "profile_match": true
+          },
+          {
+            "id": "q019",
+            "category": "sum_value_by_symbol",
+            "difficulty": "hard",
+            "execution_correct": true,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "delta": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 0,
+              "total": 0
+            },
+            "classification": "matched_total",
+            "profile_match": true
+          },
+          {
+            "id": "q020",
+            "category": "sum_value_by_symbol",
+            "difficulty": "hard",
+            "execution_correct": true,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "delta": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 0,
+              "total": 0
+            },
+            "classification": "matched_total",
+            "profile_match": true
+          },
+          {
+            "id": "q021",
+            "category": "sum_value_by_symbol",
+            "difficulty": "hard",
+            "execution_correct": true,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "delta": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 0,
+              "total": 0
+            },
+            "classification": "matched_total",
+            "profile_match": true
+          },
+          {
+            "id": "q022",
+            "category": "sum_value_by_symbol",
+            "difficulty": "hard",
+            "execution_correct": true,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "delta": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 0,
+              "total": 0
+            },
+            "classification": "matched_total",
+            "profile_match": true
+          },
+          {
+            "id": "q023",
+            "category": "sum_value_by_symbol",
+            "difficulty": "hard",
+            "execution_correct": true,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "delta": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 0,
+              "total": 0
+            },
+            "classification": "matched_total",
+            "profile_match": true
+          },
+          {
+            "id": "q024",
+            "category": "avg_price_by_symbol",
+            "difficulty": "easy",
+            "execution_correct": true,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "delta": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 0,
+              "total": 0
+            },
+            "classification": "matched_total",
+            "profile_match": true
+          },
+          {
+            "id": "q025",
+            "category": "avg_price_by_symbol",
+            "difficulty": "easy",
+            "execution_correct": true,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "delta": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 0,
+              "total": 0
+            },
+            "classification": "matched_total",
+            "profile_match": true
+          },
+          {
+            "id": "q026",
+            "category": "avg_price_by_symbol",
+            "difficulty": "easy",
+            "execution_correct": true,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "delta": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 0,
+              "total": 0
+            },
+            "classification": "matched_total",
+            "profile_match": true
+          },
+          {
+            "id": "q027",
+            "category": "avg_price_by_symbol",
+            "difficulty": "easy",
+            "execution_correct": true,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "delta": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 0,
+              "total": 0
+            },
+            "classification": "matched_total",
+            "profile_match": true
+          },
+          {
+            "id": "q028",
+            "category": "avg_price_by_symbol",
+            "difficulty": "easy",
+            "execution_correct": true,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "delta": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 0,
+              "total": 0
+            },
+            "classification": "matched_total",
+            "profile_match": true
+          },
+          {
+            "id": "q029",
+            "category": "sum_quantity_by_side_symbol",
+            "difficulty": "hard",
+            "execution_correct": true,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 2,
+              "aggregates": 1,
+              "total": 3
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 2,
+              "aggregates": 1,
+              "total": 3
+            },
+            "delta": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 0,
+              "total": 0
+            },
+            "classification": "matched_total",
+            "profile_match": true
+          },
+          {
+            "id": "q030",
+            "category": "sum_quantity_by_side_symbol",
+            "difficulty": "hard",
+            "execution_correct": true,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 2,
+              "aggregates": 1,
+              "total": 3
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 2,
+              "aggregates": 1,
+              "total": 3
+            },
+            "delta": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 0,
+              "total": 0
+            },
+            "classification": "matched_total",
+            "profile_match": true
+          },
+          {
+            "id": "q031",
+            "category": "sum_quantity_by_side_symbol",
+            "difficulty": "hard",
+            "execution_correct": true,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 2,
+              "aggregates": 1,
+              "total": 3
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 2,
+              "aggregates": 1,
+              "total": 3
+            },
+            "delta": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 0,
+              "total": 0
+            },
+            "classification": "matched_total",
+            "profile_match": true
+          },
+          {
+            "id": "q032",
+            "category": "sum_quantity_by_side_symbol",
+            "difficulty": "hard",
+            "execution_correct": true,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 2,
+              "aggregates": 1,
+              "total": 3
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 2,
+              "aggregates": 1,
+              "total": 3
+            },
+            "delta": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 0,
+              "total": 0
+            },
+            "classification": "matched_total",
+            "profile_match": true
+          },
+          {
+            "id": "q033",
+            "category": "sum_quantity_by_side_symbol",
+            "difficulty": "hard",
+            "execution_correct": true,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 2,
+              "aggregates": 1,
+              "total": 3
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 2,
+              "aggregates": 1,
+              "total": 3
+            },
+            "delta": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 0,
+              "total": 0
+            },
+            "classification": "matched_total",
+            "profile_match": true
+          },
+          {
+            "id": "q034",
+            "category": "sum_quantity_by_side_symbol",
+            "difficulty": "hard",
+            "execution_correct": true,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 2,
+              "aggregates": 1,
+              "total": 3
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 2,
+              "aggregates": 1,
+              "total": 3
+            },
+            "delta": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 0,
+              "total": 0
+            },
+            "classification": "matched_total",
+            "profile_match": true
+          },
+          {
+            "id": "q035",
+            "category": "top_symbol_by_volume",
+            "difficulty": "hard",
+            "execution_correct": true,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 1,
+              "total": 1
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 1,
+              "total": 1
+            },
+            "delta": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 0,
+              "total": 0
+            },
+            "classification": "matched_total",
+            "profile_match": true
+          },
+          {
+            "id": "q036",
+            "category": "top_symbol_by_value",
+            "difficulty": "hard",
+            "execution_correct": true,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 1,
+              "total": 1
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 1,
+              "total": 1
+            },
+            "delta": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 0,
+              "total": 0
+            },
+            "classification": "matched_total",
+            "profile_match": true
+          },
+          {
+            "id": "q037",
+            "category": "top_account_by_orders",
+            "difficulty": "hard",
+            "execution_correct": true,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 1,
+              "total": 1
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 1,
+              "total": 1
+            },
+            "delta": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 0,
+              "total": 0
+            },
+            "classification": "matched_total",
+            "profile_match": true
+          },
+          {
+            "id": "q038",
+            "category": "count_by_account",
+            "difficulty": "easy",
+            "execution_correct": true,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "delta": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 0,
+              "total": 0
+            },
+            "classification": "matched_total",
+            "profile_match": true
+          },
+          {
+            "id": "q039",
+            "category": "count_by_account",
+            "difficulty": "easy",
+            "execution_correct": true,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "delta": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 0,
+              "total": 0
+            },
+            "classification": "matched_total",
+            "profile_match": true
+          },
+          {
+            "id": "q040",
+            "category": "count_by_account",
+            "difficulty": "easy",
+            "execution_correct": true,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "delta": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 0,
+              "total": 0
+            },
+            "classification": "matched_total",
+            "profile_match": true
+          },
+          {
+            "id": "q041",
+            "category": "count_by_account",
+            "difficulty": "easy",
+            "execution_correct": true,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "delta": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 0,
+              "total": 0
+            },
+            "classification": "matched_total",
+            "profile_match": true
+          },
+          {
+            "id": "q042",
+            "category": "count_by_account",
+            "difficulty": "easy",
+            "execution_correct": true,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "delta": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 0,
+              "total": 0
+            },
+            "classification": "matched_total",
+            "profile_match": true
+          },
+          {
+            "id": "q043",
+            "category": "sum_value_by_side",
+            "difficulty": "easy",
+            "execution_correct": true,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "delta": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 0,
+              "total": 0
+            },
+            "classification": "matched_total",
+            "profile_match": true
+          },
+          {
+            "id": "q044",
+            "category": "sum_value_by_side",
+            "difficulty": "easy",
+            "execution_correct": true,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "delta": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 0,
+              "total": 0
+            },
+            "classification": "matched_total",
+            "profile_match": true
+          },
+          {
+            "id": "q045",
+            "category": "distinct_count",
+            "difficulty": "easy",
+            "execution_correct": true,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 1,
+              "total": 1
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 1,
+              "total": 1
+            },
+            "delta": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 0,
+              "total": 0
+            },
+            "classification": "matched_total",
+            "profile_match": true
+          },
+          {
+            "id": "q046",
+            "category": "distinct_count",
+            "difficulty": "easy",
+            "execution_correct": true,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 1,
+              "total": 1
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 1,
+              "total": 1
+            },
+            "delta": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 0,
+              "total": 0
+            },
+            "classification": "matched_total",
+            "profile_match": true
+          },
+          {
+            "id": "q047",
+            "category": "max_quantity",
+            "difficulty": "easy",
+            "execution_correct": true,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 1,
+              "total": 1
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 1,
+              "total": 1
+            },
+            "delta": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 0,
+              "total": 0
+            },
+            "classification": "matched_total",
+            "profile_match": true
+          },
+          {
+            "id": "q048",
+            "category": "avg_quantity",
+            "difficulty": "easy",
+            "execution_correct": true,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 1,
+              "total": 1
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 1,
+              "total": 1
+            },
+            "delta": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 0,
+              "total": 0
+            },
+            "classification": "matched_total",
+            "profile_match": true
+          },
+          {
+            "id": "q049",
+            "category": "avg_quantity_by_side",
+            "difficulty": "easy",
+            "execution_correct": true,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "delta": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 0,
+              "total": 0
+            },
+            "classification": "matched_total",
+            "profile_match": true
+          },
+          {
+            "id": "q050",
+            "category": "avg_quantity_by_side",
+            "difficulty": "easy",
+            "execution_correct": true,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "delta": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 0,
+              "total": 0
+            },
+            "classification": "matched_total",
+            "profile_match": true
+          },
+          {
+            "id": "q051",
+            "category": "sum_value_by_country",
+            "difficulty": "hard",
+            "execution_correct": true,
+            "has_sql": true,
+            "candidate": {
+              "joins": 2,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 4
+            },
+            "gold": {
+              "joins": 2,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 4
+            },
+            "delta": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 0,
+              "total": 0
+            },
+            "classification": "matched_total",
+            "profile_match": true
+          },
+          {
+            "id": "q052",
+            "category": "sum_value_by_country",
+            "difficulty": "hard",
+            "execution_correct": true,
+            "has_sql": true,
+            "candidate": {
+              "joins": 2,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 4
+            },
+            "gold": {
+              "joins": 2,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 4
+            },
+            "delta": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 0,
+              "total": 0
+            },
+            "classification": "matched_total",
+            "profile_match": true
+          },
+          {
+            "id": "q053",
+            "category": "sum_quantity_filled_by_symbol",
+            "difficulty": "hard",
+            "execution_correct": true,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 2,
+              "aggregates": 1,
+              "total": 3
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 2,
+              "aggregates": 1,
+              "total": 3
+            },
+            "delta": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 0,
+              "total": 0
+            },
+            "classification": "matched_total",
+            "profile_match": true
+          },
+          {
+            "id": "q054",
+            "category": "sum_quantity_filled_by_symbol",
+            "difficulty": "hard",
+            "execution_correct": true,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 2,
+              "aggregates": 1,
+              "total": 3
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 2,
+              "aggregates": 1,
+              "total": 3
+            },
+            "delta": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 0,
+              "total": 0
+            },
+            "classification": "matched_total",
+            "profile_match": true
+          },
+          {
+            "id": "q055",
+            "category": "sum_quantity_filled_by_symbol",
+            "difficulty": "hard",
+            "execution_correct": true,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 2,
+              "aggregates": 1,
+              "total": 3
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 2,
+              "aggregates": 1,
+              "total": 3
+            },
+            "delta": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 0,
+              "total": 0
+            },
+            "classification": "matched_total",
+            "profile_match": true
+          },
+          {
+            "id": "q056",
+            "category": "count_by_date_range",
+            "difficulty": "easy",
+            "execution_correct": true,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "delta": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 0,
+              "total": 0
+            },
+            "classification": "matched_total",
+            "profile_match": true
+          },
+          {
+            "id": "q057",
+            "category": "count_by_date_range",
+            "difficulty": "easy",
+            "execution_correct": true,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "delta": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 0,
+              "total": 0
+            },
+            "classification": "matched_total",
+            "profile_match": true
+          },
+          {
+            "id": "q058",
+            "category": "count_by_date_range",
+            "difficulty": "easy",
+            "execution_correct": true,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "delta": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 0,
+              "total": 0
+            },
+            "classification": "matched_total",
+            "profile_match": true
+          },
+          {
+            "id": "q059",
+            "category": "count_by_date_range",
+            "difficulty": "easy",
+            "execution_correct": true,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "delta": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 0,
+              "total": 0
+            },
+            "classification": "matched_total",
+            "profile_match": true
+          },
+          {
+            "id": "q060",
+            "category": "count_by_date_range",
+            "difficulty": "medium",
+            "execution_correct": true,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "delta": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 0,
+              "total": 0
+            },
+            "classification": "matched_total",
+            "profile_match": true
+          },
+          {
+            "id": "q061",
+            "category": "count_by_date_range",
+            "difficulty": "medium",
+            "execution_correct": true,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "delta": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 0,
+              "total": 0
+            },
+            "classification": "matched_total",
+            "profile_match": true
+          },
+          {
+            "id": "q062",
+            "category": "count_by_date_range",
+            "difficulty": "medium",
+            "execution_correct": true,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "delta": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 0,
+              "total": 0
+            },
+            "classification": "matched_total",
+            "profile_match": true
+          },
+          {
+            "id": "q063",
+            "category": "count_by_date_range",
+            "difficulty": "medium",
+            "execution_correct": true,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 1,
+              "aggregates": 1,
+              "total": 2
+            },
+            "delta": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 0,
+              "total": 0
+            },
+            "classification": "matched_total",
+            "profile_match": true
+          },
+          {
+            "id": "q064",
+            "category": "count_by_date_range",
+            "difficulty": "hard",
+            "execution_correct": true,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 2,
+              "aggregates": 1,
+              "total": 3
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 2,
+              "aggregates": 1,
+              "total": 3
+            },
+            "delta": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 0,
+              "total": 0
+            },
+            "classification": "matched_total",
+            "profile_match": true
+          },
+          {
+            "id": "q065",
+            "category": "count_by_date_range",
+            "difficulty": "hard",
+            "execution_correct": true,
+            "has_sql": true,
+            "candidate": {
+              "joins": 0,
+              "filters": 2,
+              "aggregates": 1,
+              "total": 3
+            },
+            "gold": {
+              "joins": 0,
+              "filters": 2,
+              "aggregates": 1,
+              "total": 3
+            },
+            "delta": {
+              "joins": 0,
+              "filters": 0,
+              "aggregates": 0,
+              "total": 0
+            },
+            "classification": "matched_total",
+            "profile_match": true
+          }
+        ]
+      }
     }
   },
   "gold_construct_coverage": {
@@ -9151,7 +12915,7 @@
       "execution_correct": false,
       "exact_match": false,
       "error": "wrong_filter",
-      "latency_ms": 0.014261000046644767
+      "latency_ms": 0.015072999985932256
     },
     {
       "id": "q006",
@@ -9162,7 +12926,7 @@
       "execution_correct": false,
       "exact_match": false,
       "error": "wrong_filter",
-      "latency_ms": 0.01598399990143662
+      "latency_ms": 0.017195999987507093
     },
     {
       "id": "q010",
@@ -9173,7 +12937,7 @@
       "execution_correct": false,
       "exact_match": false,
       "error": "wrong_join",
-      "latency_ms": 0.006949999942662544
+      "latency_ms": 0.0071510000339003454
     },
     {
       "id": "q011",
@@ -9184,7 +12948,7 @@
       "execution_correct": false,
       "exact_match": false,
       "error": "wrong_join",
-      "latency_ms": 0.006800000051043753
+      "latency_ms": 0.007341000014093879
     },
     {
       "id": "q012",
@@ -9195,7 +12959,7 @@
       "execution_correct": false,
       "exact_match": false,
       "error": "wrong_join",
-      "latency_ms": 0.006279999979597051
+      "latency_ms": 0.011387000029117189
     },
     {
       "id": "q013",
@@ -9206,7 +12970,7 @@
       "execution_correct": false,
       "exact_match": false,
       "error": "wrong_join",
-      "latency_ms": 0.005568999995375634
+      "latency_ms": 0.007822000043233857
     },
     {
       "id": "q024",
@@ -9217,7 +12981,7 @@
       "execution_correct": false,
       "exact_match": false,
       "error": "wrong_aggregation",
-      "latency_ms": 0.010936999956356885
+      "latency_ms": 0.012489000027926522
     },
     {
       "id": "q025",
@@ -9228,7 +12992,7 @@
       "execution_correct": false,
       "exact_match": false,
       "error": "wrong_aggregation",
-      "latency_ms": 0.009565000027578208
+      "latency_ms": 0.013070000022707973
     },
     {
       "id": "q026",
@@ -9239,7 +13003,7 @@
       "execution_correct": false,
       "exact_match": false,
       "error": "wrong_aggregation",
-      "latency_ms": 0.009885000054055126
+      "latency_ms": 0.011658000005354552
     },
     {
       "id": "q027",
@@ -9250,7 +13014,7 @@
       "execution_correct": false,
       "exact_match": false,
       "error": "wrong_aggregation",
-      "latency_ms": 0.009664000003795081
+      "latency_ms": 0.010905999999977212
     },
     {
       "id": "q028",
@@ -9261,7 +13025,7 @@
       "execution_correct": false,
       "exact_match": false,
       "error": "wrong_aggregation",
-      "latency_ms": 0.012489000027926522
+      "latency_ms": 0.010145000032935059
     },
     {
       "id": "q029",
@@ -9272,7 +13036,7 @@
       "execution_correct": false,
       "exact_match": false,
       "error": "wrong_filter",
-      "latency_ms": 0.010746000043582171
+      "latency_ms": 0.011016000030394935
     },
     {
       "id": "q030",
@@ -9283,7 +13047,7 @@
       "execution_correct": false,
       "exact_match": false,
       "error": "wrong_filter",
-      "latency_ms": 0.016125000001920853
+      "latency_ms": 0.01261899996052307
     },
     {
       "id": "q031",
@@ -9294,7 +13058,7 @@
       "execution_correct": false,
       "exact_match": false,
       "error": "wrong_filter",
-      "latency_ms": 0.013000000080864993
+      "latency_ms": 0.012718999983007961
     },
     {
       "id": "q032",
@@ -9305,7 +13069,7 @@
       "execution_correct": false,
       "exact_match": false,
       "error": "wrong_filter",
-      "latency_ms": 0.01097699998808821
+      "latency_ms": 0.011948000008032977
     },
     {
       "id": "q033",
@@ -9316,7 +13080,7 @@
       "execution_correct": false,
       "exact_match": false,
       "error": "wrong_filter",
-      "latency_ms": 0.009144000046035217
+      "latency_ms": 0.010194999958912376
     },
     {
       "id": "q034",
@@ -9327,7 +13091,7 @@
       "execution_correct": false,
       "exact_match": false,
       "error": "wrong_filter",
-      "latency_ms": 0.014501000009659037
+      "latency_ms": 0.010094999993270903
     },
     {
       "id": "q043",
@@ -9338,7 +13102,7 @@
       "execution_correct": false,
       "exact_match": false,
       "error": "wrong_filter",
-      "latency_ms": 0.013269999953990919
+      "latency_ms": 0.014592000013635698
     },
     {
       "id": "q044",
@@ -9349,7 +13113,7 @@
       "execution_correct": false,
       "exact_match": false,
       "error": "wrong_filter",
-      "latency_ms": 0.011667999956443964
+      "latency_ms": 0.014010999962010828
     },
     {
       "id": "q049",
@@ -9360,7 +13124,7 @@
       "execution_correct": false,
       "exact_match": false,
       "error": "wrong_filter",
-      "latency_ms": 0.010004999921875424
+      "latency_ms": 0.011827999969682423
     },
     {
       "id": "q050",
@@ -9371,7 +13135,7 @@
       "execution_correct": false,
       "exact_match": false,
       "error": "wrong_filter",
-      "latency_ms": 0.010095000106957741
+      "latency_ms": 0.011547000042355648
     },
     {
       "id": "q051",
@@ -9382,7 +13146,7 @@
       "execution_correct": false,
       "exact_match": false,
       "error": "wrong_join",
-      "latency_ms": 0.006729999995513936
+      "latency_ms": 0.007121000010101852
     },
     {
       "id": "q052",
@@ -9393,7 +13157,7 @@
       "execution_correct": false,
       "exact_match": false,
       "error": "wrong_join",
-      "latency_ms": 0.006128999984866823
+      "latency_ms": 0.007551000010153075
     },
     {
       "id": "q053",
@@ -9404,7 +13168,7 @@
       "execution_correct": false,
       "exact_match": false,
       "error": "wrong_filter",
-      "latency_ms": 0.013299999977789412
+      "latency_ms": 0.01676499999803127
     },
     {
       "id": "q054",
@@ -9415,7 +13179,7 @@
       "execution_correct": false,
       "exact_match": false,
       "error": "wrong_filter",
-      "latency_ms": 0.011076000077991921
+      "latency_ms": 0.014230999966002855
     },
     {
       "id": "q055",
@@ -9426,7 +13190,7 @@
       "execution_correct": false,
       "exact_match": false,
       "error": "wrong_filter",
-      "latency_ms": 0.010085999974762672
+      "latency_ms": 0.013330000001587905
     },
     {
       "id": "q056",
@@ -9437,7 +13201,7 @@
       "execution_correct": false,
       "exact_match": false,
       "error": "wrong_filter",
-      "latency_ms": 0.00792200000887533
+      "latency_ms": 0.00933400002622875
     },
     {
       "id": "q057",
@@ -9448,7 +13212,7 @@
       "execution_correct": false,
       "exact_match": false,
       "error": "wrong_filter",
-      "latency_ms": 0.0075920000881524174
+      "latency_ms": 0.00965499998528685
     },
     {
       "id": "q058",
@@ -9459,7 +13223,7 @@
       "execution_correct": false,
       "exact_match": false,
       "error": "wrong_filter",
-      "latency_ms": 0.0066200000219396316
+      "latency_ms": 0.007320999998228217
     },
     {
       "id": "q059",
@@ -9470,7 +13234,7 @@
       "execution_correct": false,
       "exact_match": false,
       "error": "wrong_filter",
-      "latency_ms": 0.006068999937269837
+      "latency_ms": 0.007130000028610084
     },
     {
       "id": "q060",
@@ -9481,7 +13245,7 @@
       "execution_correct": false,
       "exact_match": false,
       "error": "wrong_filter",
-      "latency_ms": 0.009675000001152512
+      "latency_ms": 0.010445999976127496
     },
     {
       "id": "q061",
@@ -9492,7 +13256,7 @@
       "execution_correct": false,
       "exact_match": false,
       "error": "wrong_filter",
-      "latency_ms": 0.008151999963956769
+      "latency_ms": 0.00916400000505746
     },
     {
       "id": "q062",
@@ -9503,7 +13267,7 @@
       "execution_correct": false,
       "exact_match": false,
       "error": "wrong_filter",
-      "latency_ms": 0.008052999987739895
+      "latency_ms": 0.008492999995723949
     },
     {
       "id": "q063",
@@ -9514,7 +13278,7 @@
       "execution_correct": false,
       "exact_match": false,
       "error": "wrong_filter",
-      "latency_ms": 0.00924400001167669
+      "latency_ms": 0.007971999991696066
     },
     {
       "id": "q064",
@@ -9525,7 +13289,7 @@
       "execution_correct": false,
       "exact_match": false,
       "error": "wrong_filter",
-      "latency_ms": 0.010266000003866793
+      "latency_ms": 0.0073709999810489535
     },
     {
       "id": "q065",
@@ -9536,7 +13300,7 @@
       "execution_correct": false,
       "exact_match": false,
       "error": "wrong_filter",
-      "latency_ms": 0.009513999998489453
+      "latency_ms": 0.00964399998792942
     }
   ],
   "judge_calibration": {
@@ -10121,7 +13885,7 @@
   "provenance": {
     "gold_path": "data/gold.jsonl",
     "gold_sha256": "e383917514ff10694b673f614d892910917f107176e181c710611bc8b9cc8ea1",
-    "harness_commit": "d76601f10c4635c14fca5bc78bf2dde7420287cd",
+    "harness_commit": "8c2d2b8951416865ec41626dfc765599118cacef",
     "harness_dirty": true
   },
   "db_seeds": [

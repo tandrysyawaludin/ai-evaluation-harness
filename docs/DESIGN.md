@@ -91,6 +91,20 @@ Principles:
   SQL, exact match, latency) — so a human can triage the errors in a
   spreadsheet without re-running the eval or digging through
   `results.json`.
+- **Candidate-vs-gold complexity delta.** The gold complexity profile
+  says what the questions demand, not what a system writes. Each
+  candidate statement is profiled with the same joins / filters /
+  aggregates counter as the gold SQL and differenced against it
+  (candidate − gold), split by correct vs incorrect: over-built
+  answers carry parts the question did not need, under-built ones
+  dropped a join or filter. Harmless verbosity (over-built but
+  correct) separates from the gap that costs accuracy — failures
+  averaging well below correct answers are missing query parts.
+  Matched total is kept apart from an exact profile match, since
+  dropping a join and adding a filter nets to zero while building a
+  different query; answers with no SQL are counted but excluded
+  from the means, because no query is a generation failure, not an
+  under-built one.
 - **Numeric near-miss profile.** Binary execution accuracy cannot
   distinguish an answer 1% off from one ten times too large. For wrong
   answers where both gold and candidate results are a single finite
