@@ -140,7 +140,15 @@ Principles:
   (b, c) alongside the p-value so the test is auditable — and the report
   carries the full per-question win/loss table (both correct, both wrong,
   A only, B only, discordant questions first), so every discordant count
-  traces to named questions.
+  traces to named questions. The same paired test also runs inside each
+  category to locate the improvement, with the raw p-values
+  **Holm–Bonferroni** adjusted across the whole category family:
+  testing twenty categories at 5% apiece expects about one spurious
+  "significant" category by chance, so only the adjusted p-value
+  decides significance. Categories with no discordant questions
+  (p = 1) still count toward the family — they were tested too — and
+  the per-category b/c counts sum to the headline McNemar b/c, so the
+  breakdown and the headline cannot disagree.
 - **Paired effect size** next to the p-value, because significance is
   not size: Cohen's h (the arcsine-transformed accuracy difference,
   signed B − A, comparable across baselines where a raw

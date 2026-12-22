@@ -145,7 +145,7 @@ commit with tests passing and the regression gate green.
       aggregates of each system's SQL against the gold SQL, split
       by correct vs incorrect, so over- and under-built queries are
       visible, in results.json and the report, with tests
-- [ ] Per-category McNemar tests with Holm–Bonferroni correction:
+- [x] Per-category McNemar tests with Holm–Bonferroni correction:
       paired p-values per category, corrected for testing many
       categories at once, in results.json and the report, with tests
 

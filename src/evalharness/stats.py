@@ -1,7 +1,8 @@
 """Statistics for evaluation: evals are experiments.
 
-Wilson intervals, seeded bootstrap CIs, McNemar's paired test, paired
-effect sizes, and a sample-size estimator — all standard library.
+Wilson intervals, seeded bootstrap CIs, McNemar's paired test,
+Holm–Bonferroni correction for families of tests, paired effect
+sizes, and a sample-size estimator — all standard library.
 """
 import math
 import random
@@ -122,6 +123,45 @@ def mcnemar(a_correct, b_correct):
     # chi-square with 1 df survival function via erfc
     p = math.erfc(math.sqrt(stat / 2))
     return {"b": b, "c": c, "statistic": stat, "p_value": p}
+
+
+def holm_bonferroni(p_values):
+    """Holm–Bonferroni adjusted p-values, in the original order.
+
+    Testing m hypotheses at level alpha each lets the chance of at
+    least one false positive (the family-wise error rate) grow with
+    m — twenty categories at 5% apiece expect a spurious
+    "significant" category even when nothing differs. Holm's
+    step-down procedure controls that family-wise rate without
+    assuming the tests are independent, and is uniformly less
+    conservative than plain Bonferroni: sort the p-values ascending
+    p_(1) <= ... <= p_(m), scale the i-th smallest (1-based) by
+    (m - i + 1), cap at 1, then enforce monotonicity with a running
+    maximum so a larger raw p-value never ends up with a smaller
+    adjusted one. An adjusted p-value is read exactly like a raw
+    one — significant when it falls below alpha — so callers do not
+    need a separate threshold per rank.
+
+    Returns a list the same length as the input; [] for no tests.
+    Raises ValueError on a p-value outside [0, 1], which can only
+    be a caller bug and would silently corrupt the ordering.
+    """
+    p_values = list(p_values)
+    for p in p_values:
+        if not 0.0 <= p <= 1.0:
+            raise ValueError(
+                f"cannot Holm-adjust a p-value outside [0, 1]: {p!r}")
+    m = len(p_values)
+    order = sorted(range(m), key=lambda i: p_values[i])
+    adjusted = [0.0] * m
+    running_max = 0.0
+    for rank, i in enumerate(order):
+        # rank is 0-based: the smallest p-value is scaled by m, the
+        # next by m - 1, and so on down to the largest scaled by 1.
+        scaled = min(1.0, (m - rank) * p_values[i])
+        running_max = max(running_max, scaled)
+        adjusted[i] = running_max
+    return adjusted
 
 
 def paired_effect_size(a_correct, b_correct):

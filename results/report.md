@@ -1,6 +1,6 @@
 # Evaluation Report — Brokerage Text-to-SQL Agent
 
-Provenance: gold set `data/gold.jsonl` SHA-256 `e383917514ff10694b673f614d892910917f107176e181c710611bc8b9cc8ea1` · harness commit `8c2d2b8951416865ec41626dfc765599118cacef` — ⚠ working tree had uncommitted changes
+Provenance: gold set `data/gold.jsonl` SHA-256 `e383917514ff10694b673f614d892910917f107176e181c710611bc8b9cc8ea1` · harness commit `6b4869ac5cdacb3c3df50ff50b1b3acbf8f5e15a` — ⚠ working tree had uncommitted changes
 
 Gold set: **65 questions** · DB seed: 42 · Runs per system: 3
 
@@ -199,19 +199,19 @@ Reading: a question degenerate under every seed needs fixing in the gold set or 
 
 | System | Mean | Mean 95% bootstrap CI | p95 | p99 | Max |
 |---|---|---|---|---|---|
-| system_a | 0.03 ms | [0.01, 0.08] ms | 0.02 ms | 1.11 ms | 1.11 ms |
-| system_b | 0.01 ms | [0.01, 0.01] ms | 0.03 ms | 0.04 ms | 0.04 ms |
+| system_a | 0.04 ms | [0.02, 0.11] ms | 0.02 ms | 1.53 ms | 1.53 ms |
+| system_b | 0.01 ms | [0.01, 0.01] ms | 0.02 ms | 0.04 ms | 0.04 ms |
 
 The p99 and maximum are the tail profile: p95 covers the slowest 5% of questions, p99 the slowest 1%, and the maximum is the single slowest question, so a good mean cannot hide a bad tail. The slowest questions behind each tail:
 
-- system_a slowest: q001 (count_total, easy, 1.11 ms), q017 (sum_quantity_by_symbol, easy, 0.03 ms), q002 (count_total, easy, 0.02 ms), q006 (count_by_side, easy, 0.02 ms), q053 (sum_quantity_filled_by_symbol, hard, 0.02 ms).
-- system_b slowest: q001 (count_total, easy, 0.04 ms), q007 (count_by_status, easy, 0.03 ms), q046 (distinct_count, easy, 0.03 ms), q022 (sum_value_by_symbol, hard, 0.03 ms), q013 (count_by_country, hard, 0.02 ms).
+- system_a slowest: q001 (count_total, easy, 1.53 ms), q002 (count_total, easy, 0.03 ms), q014 (sum_quantity_by_symbol, easy, 0.02 ms), q006 (count_by_side, easy, 0.02 ms), q043 (sum_value_by_side, easy, 0.02 ms).
+- system_b slowest: q001 (count_total, easy, 0.04 ms), q015 (sum_quantity_by_symbol, easy, 0.03 ms), q026 (avg_price_by_symbol, easy, 0.02 ms), q005 (count_by_side, easy, 0.02 ms), q002 (count_total, easy, 0.02 ms).
 
 Latency by outcome — the same latencies split by whether the answer was correct, so slow failures and fast wrong answers are visible next to the tail. A positive difference means incorrect answers are slower than correct ones; "—" means that outcome never happened, so there is no latency for it (not a 0 ms latency).
 
 | System | Correct n | Correct mean | Correct median | Incorrect n | Incorrect mean | Incorrect median | Mean diff (incorrect − correct) | Median diff (incorrect − correct) |
 |---|---|---|---|---|---|---|---|---|
-| system_a | 29 | 0.05 ms | 0.01 ms | 36 | 0.01 ms | 0.01 ms | -0.04 ms | +0.00 ms |
+| system_a | 29 | 0.07 ms | 0.02 ms | 36 | 0.02 ms | 0.02 ms | -0.05 ms | +0.00 ms |
 | system_b | 65 | 0.01 ms | 0.01 ms | 0 | — | — | — | — |
 
 Reading: incorrect answers much slower than correct ones mean the system spends its time budget on questions it still gets wrong; incorrect answers much faster can mean it gives up or guesses quickly on the hard questions instead of working on them. Read the median next to the mean — a mean gap with no median gap is a few very slow failures, not a typical failure being slow.
@@ -255,6 +255,37 @@ The B − A column is the paired difference inside the category, with its own bo
 | top_account_by_orders | 1 | 100% | [0.207, 1.000] | 100% | [0.207, 1.000] | +0% | [0.000, 0.000] |
 | top_symbol_by_value | 1 | 100% | [0.207, 1.000] | 100% | [0.207, 1.000] | +0% | [0.000, 0.000] |
 | top_symbol_by_volume | 1 | 100% | [0.207, 1.000] | 100% | [0.207, 1.000] | +0% | [0.000, 0.000] |
+
+## Per-category McNemar tests (Holm–Bonferroni corrected)
+
+The headline McNemar test says whether B beats A overall; these paired tests run inside each category to say where. Testing many categories at once manufactures false positives — at alpha = 0.05, a family of 20 categories expects about 1.0 "significant" category by chance alone even when the systems are identical — so the raw p-values are Holm–Bonferroni adjusted across the whole family (including categories with no discordant questions, which were still tested) and only the adjusted column decides significance. Holm controls the family-wise error rate without assuming the categories are independent, and is less conservative than plain Bonferroni, which matters when most categories hold only a handful of questions. The b/c counts are the discordant questions the test runs on (b: A wrong, B right; c: A right, B wrong) and sum to the headline McNemar b/c above.
+
+| Category | n | b (A wrong, B right) | c (A right, B wrong) | Raw p | Holm-adjusted p | Significant after correction? |
+|---|---|---|---|---|---|---|
+| avg_price_by_symbol | 5 | 5 | 0 | 0.0625 | 1 | no |
+| avg_quantity | 1 | 0 | 0 | 1 | 1 | no |
+| avg_quantity_by_side | 2 | 2 | 0 | 0.5 | 1 | no |
+| count_by_account | 5 | 0 | 0 | 1 | 1 | no |
+| count_by_country | 4 | 4 | 0 | 0.125 | 1 | no |
+| count_by_date_range | 10 | 10 | 0 | 0.001953 | 0.03906 | yes |
+| count_by_side | 2 | 2 | 0 | 0.5 | 1 | no |
+| count_by_status | 3 | 0 | 0 | 1 | 1 | no |
+| count_total | 4 | 0 | 0 | 1 | 1 | no |
+| distinct_count | 2 | 0 | 0 | 1 | 1 | no |
+| max_quantity | 1 | 0 | 0 | 1 | 1 | no |
+| sum_quantity_by_side_symbol | 6 | 6 | 0 | 0.03125 | 0.5938 | no |
+| sum_quantity_by_symbol | 5 | 0 | 0 | 1 | 1 | no |
+| sum_quantity_filled_by_symbol | 3 | 3 | 0 | 0.25 | 1 | no |
+| sum_value_by_country | 2 | 2 | 0 | 0.5 | 1 | no |
+| sum_value_by_side | 2 | 2 | 0 | 0.5 | 1 | no |
+| sum_value_by_symbol | 5 | 0 | 0 | 1 | 1 | no |
+| top_account_by_orders | 1 | 0 | 0 | 1 | 1 | no |
+| top_symbol_by_value | 1 | 0 | 0 | 1 | 1 | no |
+| top_symbol_by_volume | 1 | 0 | 0 | 1 | 1 | no |
+
+2 of 20 categories are significant at alpha = 0.05 before correction; **1 remains significant after Holm–Bonferroni correction**: count_by_date_range.
+Significant raw but not after correction: sum_quantity_by_side_symbol — exactly the false-positive risk the correction exists for; treat those categories as unproven, not as wins, until they hold more questions.
+11 categories have no discordant questions (b = c = 0, p = 1): avg_quantity, count_by_account, count_by_status, count_total, distinct_count, max_quantity, sum_quantity_by_symbol, sum_value_by_symbol, top_account_by_orders, top_symbol_by_value, top_symbol_by_volume — the systems agree there, so there is no difference for the test to find.
 
 ## Exact-match gap by category
 

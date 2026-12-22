@@ -35,9 +35,9 @@ from .judge import DISAGREEMENT_PATTERNS, calibrate
 from .metrics import (_where_conjuncts, canonicalise_sql, evaluate_system,
                      execute, normalise_sql)
 from .stats import (bootstrap_ci, bootstrap_cohens_h_ci,
-                    bootstrap_diff_ci, mcnemar, paired_effect_size,
-                    percentile, sample_size_for_difference,
-                    wilson_interval)
+                    bootstrap_diff_ci, holm_bonferroni, mcnemar,
+                    paired_effect_size, percentile,
+                    sample_size_for_difference, wilson_interval)
 from .systems import SYSTEMS
 from .validate import validate_gold, validate_labels
 
@@ -2021,6 +2021,96 @@ def build_per_category(gold, records_a, records_b):
     return out
 
 
+def build_per_category_mcnemar(gold, records_a, records_b, alpha=0.05):
+    """Per-category McNemar tests with Holm–Bonferroni correction.
+
+    The headline McNemar test says whether B beats A overall; it
+    cannot say *where*. Running the same paired test inside each
+    category locates the improvement — but testing many categories
+    at once manufactures false positives: at alpha = 0.05 a family
+    of twenty categories expects about one "significant" category
+    by chance alone, even when the systems are identical. So the
+    raw per-category p-values are Holm–Bonferroni adjusted across
+    the whole family (every category in the gold set, including
+    categories with no discordant questions whose p-value is 1 —
+    they were still tested, so they still count toward the family
+    size), and significance after correction is the adjusted
+    p-value falling below alpha. Holm controls the family-wise
+    error rate without assuming independence and is less
+    conservative than plain Bonferroni, which matters here because
+    most categories hold only a handful of questions and their raw
+    p-values are already coarse.
+
+    Each category carries n, McNemar's b (A wrong, B right) and c
+    (A right, B wrong), the discordant count b + c the test
+    actually runs on, the statistic, the raw and adjusted
+    p-values, both significance flags, and which system the
+    discordant questions favour. Categories sort alphabetically,
+    as in build_per_category, whose flags these tests reuse — the
+    per-category b/c counts sum to the headline McNemar b/c, so
+    the breakdown and the headline can never disagree. The
+    significant-category lists rank by p-value (adjusted for the
+    corrected list), ties broken by name. Records must align with
+    gold by id, as in build_per_category.
+    """
+    if not 0.0 < alpha < 1.0:
+        raise ValueError(
+            f"cannot run per-category McNemar tests: alpha must be "
+            f"inside (0, 1), got {alpha!r}")
+    if len(records_a) != len(records_b) or len(records_a) != len(gold):
+        raise ValueError(
+            "cannot build per-category McNemar tests: gold and record "
+            f"counts differ ({len(gold)} gold, {len(records_a)} system_a, "
+            f"{len(records_b)} system_b)")
+    for item, ra, rb in zip(gold, records_a, records_b):
+        if ra["id"] != item["id"] or rb["id"] != item["id"]:
+            raise ValueError(
+                "cannot build per-category McNemar tests: record ids "
+                f"misaligned with gold ({item['id']} vs {ra['id']} / "
+                f"{rb['id']})")
+    by_cat = defaultdict(lambda: {"a_flags": [], "b_flags": []})
+    for item, ra, rb in zip(gold, records_a, records_b):
+        c = by_cat[item["category"]]
+        c["a_flags"].append(int(ra["execution_correct"]))
+        c["b_flags"].append(int(rb["execution_correct"]))
+    names = sorted(by_cat)
+    tests = {cat: mcnemar(by_cat[cat]["a_flags"], by_cat[cat]["b_flags"])
+             for cat in names}
+    adjusted = holm_bonferroni([tests[cat]["p_value"] for cat in names])
+    categories = {}
+    for cat, adj_p in zip(names, adjusted):
+        mc = tests[cat]
+        categories[cat] = {
+            "n": len(by_cat[cat]["a_flags"]),
+            "b": mc["b"],
+            "c": mc["c"],
+            "discordant": mc["b"] + mc["c"],
+            "statistic": mc["statistic"],
+            "p_value": mc["p_value"],
+            "holm_adjusted_p_value": adj_p,
+            "significant_raw": mc["p_value"] < alpha,
+            "significant_holm": adj_p < alpha,
+            "favours": ("system_b" if mc["b"] > mc["c"] else
+                        "system_a" if mc["c"] > mc["b"] else "neither"),
+        }
+    significant_raw = sorted(
+        (cat for cat in names if categories[cat]["significant_raw"]),
+        key=lambda cat: (categories[cat]["p_value"], cat))
+    significant_holm = sorted(
+        (cat for cat in names if categories[cat]["significant_holm"]),
+        key=lambda cat: (categories[cat]["holm_adjusted_p_value"], cat))
+    return {
+        "alpha": alpha,
+        "correction": "holm-bonferroni",
+        "category_count": len(names),
+        "categories": categories,
+        "significant_raw_categories": significant_raw,
+        "significant_holm_categories": significant_holm,
+        "raw_significant_count": len(significant_raw),
+        "holm_significant_count": len(significant_holm),
+    }
+
+
 def build_per_difficulty(gold, records_a, records_b):
     """Per-difficulty accuracy with a Wilson 95% CI per system, plus a
     paired bootstrap 95% CI for the B − A accuracy difference.
@@ -2451,6 +2541,14 @@ def _run_single_seed(runs, seed, gold, calibrate_judge=True):
         gold, per_system["system_a"]["records"],
         per_system["system_b"]["records"])
 
+    # Per-category McNemar tests, Holm–Bonferroni corrected across
+    # the category family: where the headline improvement lives,
+    # without the false positives that testing many categories at
+    # 5% apiece would manufacture.
+    category_mcnemar = build_per_category_mcnemar(
+        gold, per_system["system_a"]["records"],
+        per_system["system_b"]["records"])
+
     # Per-difficulty breakdown (easy / medium / hard), with a Wilson
     # 95% CI per system: the same reason as the per-category table —
     # a difficulty's headline percentage alone overstates how much is
@@ -2517,6 +2615,7 @@ def _run_single_seed(runs, seed, gold, calibrate_judge=True):
             "sample_size_to_detect_5pp_from_a": n_needed,
         },
         "per_category": categories,
+        "per_category_mcnemar": category_mcnemar,
         "per_difficulty": difficulties,
         "stratified_accuracy": stratified,
         "worst_group_accuracy": build_worst_group_accuracy(
@@ -3175,6 +3274,71 @@ def render_report(res, failures_csv=None, repo_root=ROOT):
                  f"{diff_text} | "
                  f"{_wilson_cell(v.get('difference_bootstrap_95ci'))} |")
     L.append("")
+    pcm = res.get("per_category_mcnemar")
+    if pcm:
+        alpha = pcm["alpha"]
+        m = pcm["category_count"]
+        L.append("## Per-category McNemar tests "
+                 "(Holm–Bonferroni corrected)\n")
+        L.append("The headline McNemar test says whether B beats A "
+                 "overall; these paired tests run inside each "
+                 "category to say where. Testing many categories at "
+                 f"once manufactures false positives — at "
+                 f"alpha = {alpha:g}, a family of {m} "
+                 f"{'category' if m == 1 else 'categories'} expects "
+                 f"about {m * alpha:.1f} \"significant\" "
+                 f"{'category' if m * alpha == 1 else 'categories'} "
+                 "by chance alone even when the systems are "
+                 "identical — so the raw p-values are "
+                 "Holm–Bonferroni adjusted across the whole family "
+                 "(including categories with no discordant "
+                 "questions, which were still tested) and only the "
+                 "adjusted column decides significance. Holm "
+                 "controls the family-wise error rate without "
+                 "assuming the categories are independent, and is "
+                 "less conservative than plain Bonferroni, which "
+                 "matters when most categories hold only a handful "
+                 "of questions. The b/c counts are the discordant "
+                 "questions the test runs on (b: A wrong, B right; "
+                 "c: A right, B wrong) and sum to the headline "
+                 "McNemar b/c above.\n")
+        L.append("| Category | n | b (A wrong, B right) | "
+                 "c (A right, B wrong) | Raw p | Holm-adjusted p | "
+                 "Significant after correction? |")
+        L.append("|---|---|---|---|---|---|---|")
+        for cat, v in pcm["categories"].items():
+            L.append(f"| {cat} | {v['n']} | {v['b']} | {v['c']} | "
+                     f"{v['p_value']:.4g} | "
+                     f"{v['holm_adjusted_p_value']:.4g} | "
+                     f"{'yes' if v['significant_holm'] else 'no'} |")
+        L.append("")
+        raw_only = [cat for cat in pcm["significant_raw_categories"]
+                    if cat not in pcm["significant_holm_categories"]]
+        L.append(f"{pcm['raw_significant_count']} of {m} categories "
+                 f"are significant at alpha = {alpha:g} before "
+                 f"correction; **{pcm['holm_significant_count']} "
+                 f"{'remains' if pcm['holm_significant_count'] == 1 else 'remain'} "
+                 f"significant after Holm–Bonferroni "
+                 f"correction**"
+                 + (f": {', '.join(pcm['significant_holm_categories'])}"
+                    if pcm["significant_holm_categories"] else "")
+                 + ".")
+        if raw_only:
+            L.append(f"Significant raw but not after correction: "
+                     f"{', '.join(raw_only)} — exactly the "
+                     f"false-positive risk the correction exists "
+                     f"for; treat those categories as unproven, "
+                     f"not as wins, until they hold more questions.")
+        no_discordant = [cat for cat, v in pcm["categories"].items()
+                         if v["discordant"] == 0]
+        if no_discordant:
+            L.append(f"{len(no_discordant)} "
+                     f"{'category has' if len(no_discordant) == 1 else 'categories have'} "
+                     f"no discordant questions (b = c = 0, p = 1): "
+                     f"{', '.join(no_discordant)} — the systems "
+                     f"agree there, so there is no difference for "
+                     f"the test to find.")
+        L.append("")
     L.append("## Exact-match gap by category\n")
     L.append("Execution accuracy says the answer is right; exact match "
              "says the SQL is the gold SQL. The gap is the questions a "
@@ -4401,6 +4565,15 @@ def main():
                   f"{_signed_ms_cell(outcome['incorrect_minus_correct_mean_ms'])})")
     mc = res["comparison"]["mcnemar"]
     print(f"McNemar: b={mc['b']} c={mc['c']} p={mc['p_value']:.4g}")
+    pcm = res.get("per_category_mcnemar")
+    if pcm:
+        print(f"per-category McNemar (Holm-Bonferroni over "
+              f"{pcm['category_count']} categories, "
+              f"alpha={pcm['alpha']:g}): "
+              f"{pcm['raw_significant_count']} significant raw, "
+              f"{pcm['holm_significant_count']} after correction"
+              + (f" ({', '.join(pcm['significant_holm_categories'])})"
+                 if pcm["significant_holm_categories"] else ""))
     es = res["comparison"].get("effect_size")
     if es:
         odds = es["discordant_odds_ratio"]
