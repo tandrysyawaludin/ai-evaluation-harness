@@ -1,6 +1,6 @@
 # Evaluation Report — Brokerage Text-to-SQL Agent
 
-Provenance: gold set `data/gold.jsonl` SHA-256 `e383917514ff10694b673f614d892910917f107176e181c710611bc8b9cc8ea1` · harness commit `6b4869ac5cdacb3c3df50ff50b1b3acbf8f5e15a` — ⚠ working tree had uncommitted changes
+Provenance: gold set `data/gold.jsonl` SHA-256 `e383917514ff10694b673f614d892910917f107176e181c710611bc8b9cc8ea1` · harness commit `c48a67c2daae26855561c1f79d9f4459676523fe` — ⚠ working tree had uncommitted changes
 
 Gold set: **65 questions** · DB seed: 42 · Runs per system: 3
 
@@ -21,6 +21,17 @@ The headline accuracy above weights every question equally, so a gold set heavy 
 | system_b | 100.0% (65/65) | 100.0% | +0.0% |
 
 The stratified B − A difference is +69.9%, against +55.4% overall. When the two disagree, the stratified number is the one that survives rebalancing the gold set.
+
+## Category-stratified headline accuracy\n
+The same guard on the category axis: the headline weights every question equally, so a category's voice is its share of the questions — here the largest category, count_by_date_range (n=10), carries 15.4% of the headline against an equal weight of 5.0% (3.1×), while the smallest, avg_quantity (n=1), carries 1.5%. The category-stratified accuracy weights every one of the 20 categories equally instead — the plain mean of the per-category accuracies — so no category can carry the headline by volume alone. Equal weighting is not free: a one-question category counts as much as the largest, so read this next to the per-category Wilson intervals below, not instead of them.\n
+| System | Overall accuracy | Category-stratified accuracy | Inflation (overall − stratified) |
+|---|---|---|---|
+| system_a | 44.6% (29/65) | 55.0% | -10.4% |
+| system_b | 100.0% (65/65) | 100.0% | +0.0% |
+
+The category-stratified B − A difference is +45.0% (paired bootstrap 95% CI [+0.450, +0.450], resampling within each category at fixed category sizes), against +55.4% overall. When the two disagree, the stratified number is the one that survives rebalancing the categories; a positive inflation means the big categories flatter that system, a negative one means they drag it down.
+The interval has zero width because every category's per-question B − A difference is constant — inside each category the systems are unanimous — so resampling within categories cannot move the stratified difference. That is a property of this gold set's unanimity, not proof the difference is known exactly; the per-category Wilson intervals still carry the small-n uncertainty.
+
 
 ## Worst-group accuracy
 
@@ -199,19 +210,19 @@ Reading: a question degenerate under every seed needs fixing in the gold set or 
 
 | System | Mean | Mean 95% bootstrap CI | p95 | p99 | Max |
 |---|---|---|---|---|---|
-| system_a | 0.04 ms | [0.02, 0.11] ms | 0.02 ms | 1.53 ms | 1.53 ms |
-| system_b | 0.01 ms | [0.01, 0.01] ms | 0.02 ms | 0.04 ms | 0.04 ms |
+| system_a | 0.03 ms | [0.01, 0.09] ms | 0.03 ms | 1.33 ms | 1.33 ms |
+| system_b | 0.01 ms | [0.01, 0.01] ms | 0.01 ms | 0.04 ms | 0.04 ms |
 
 The p99 and maximum are the tail profile: p95 covers the slowest 5% of questions, p99 the slowest 1%, and the maximum is the single slowest question, so a good mean cannot hide a bad tail. The slowest questions behind each tail:
 
-- system_a slowest: q001 (count_total, easy, 1.53 ms), q002 (count_total, easy, 0.03 ms), q014 (sum_quantity_by_symbol, easy, 0.02 ms), q006 (count_by_side, easy, 0.02 ms), q043 (sum_value_by_side, easy, 0.02 ms).
-- system_b slowest: q001 (count_total, easy, 0.04 ms), q015 (sum_quantity_by_symbol, easy, 0.03 ms), q026 (avg_price_by_symbol, easy, 0.02 ms), q005 (count_by_side, easy, 0.02 ms), q002 (count_total, easy, 0.02 ms).
+- system_a slowest: q001 (count_total, easy, 1.33 ms), q005 (count_by_side, easy, 0.10 ms), q044 (sum_value_by_side, easy, 0.05 ms), q016 (sum_quantity_by_symbol, easy, 0.03 ms), q002 (count_total, easy, 0.02 ms).
+- system_b slowest: q001 (count_total, easy, 0.04 ms), q059 (count_by_date_range, easy, 0.04 ms), q002 (count_total, easy, 0.02 ms), q005 (count_by_side, easy, 0.01 ms), q043 (sum_value_by_side, easy, 0.01 ms).
 
 Latency by outcome — the same latencies split by whether the answer was correct, so slow failures and fast wrong answers are visible next to the tail. A positive difference means incorrect answers are slower than correct ones; "—" means that outcome never happened, so there is no latency for it (not a 0 ms latency).
 
 | System | Correct n | Correct mean | Correct median | Incorrect n | Incorrect mean | Incorrect median | Mean diff (incorrect − correct) | Median diff (incorrect − correct) |
 |---|---|---|---|---|---|---|---|---|
-| system_a | 29 | 0.07 ms | 0.02 ms | 36 | 0.02 ms | 0.02 ms | -0.05 ms | +0.00 ms |
+| system_a | 29 | 0.06 ms | 0.01 ms | 36 | 0.01 ms | 0.01 ms | -0.04 ms | +0.00 ms |
 | system_b | 65 | 0.01 ms | 0.01 ms | 0 | — | — | — | — |
 
 Reading: incorrect answers much slower than correct ones mean the system spends its time budget on questions it still gets wrong; incorrect answers much faster can mean it gives up or guesses quickly on the hard questions instead of working on them. Read the median next to the mean — a mean gap with no median gap is a few very slow failures, not a typical failure being slow.

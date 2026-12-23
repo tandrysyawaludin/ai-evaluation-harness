@@ -161,6 +161,17 @@ Principles:
   together and no discordance is invented — next to the difference
   CI, so a magnitude label whose interval reaches across zero or
   into a smaller band is not read as settled.
+- **Category-stratified accuracy** next to the difficulty-stratified
+  headline: the plain mean of the per-category accuracies, so every
+  category carries equal weight whatever its size and the largest
+  category cannot carry the headline by volume alone. The inflation
+  (overall − stratified) per system says whether the big categories
+  flatter or drag that system, and the stratified B − A difference
+  carries a paired bootstrap CI that resamples within each category
+  at fixed category sizes — the interval for the equal-weight
+  difference actually reported, not the pooled one. Equal weighting
+  amplifies one-question categories, so it is read next to the
+  per-category Wilson intervals, not instead of them.
 - **Sample-size estimator** (normal approximation for two proportions) so
   "how many gold questions do we need to detect a 5-point improvement?"
   has a number, not a shrug.

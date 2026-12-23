@@ -148,6 +148,29 @@ commit with tests passing and the regression gate green.
 - [x] Per-category McNemar tests with Holm–Bonferroni correction:
       paired p-values per category, corrected for testing many
       categories at once, in results.json and the report, with tests
+- [x] Category-stratified headline accuracy: equal-weight average of
+      the per-category accuracies with a within-category paired
+      bootstrap CI for the stratified B − A difference, so the
+      largest category cannot carry the headline by volume alone,
+      in results.json and the report, with tests
+- [ ] System-vs-system agreement: raw agreement and Cohen's kappa
+      between the two systems' correctness, flagging a constant
+      marginal (a perfect or always-wrong system) where kappa
+      collapses and the both-wrong count is the readable number,
+      in results.json and the report, with tests
+- [ ] Accuracy by gold answer shape: execution accuracy per system
+      on scalar vs single-row vs multi-row gold answers, so a
+      system that only ever returns one number is visible where
+      the shape profile only counted questions, in results.json
+      and the report, with tests
+- [ ] Gold schema coverage: which tables and columns the gold SQL
+      references, flagging schema elements no gold question
+      exercises, in results.json and the report, with tests
+- [ ] Majority-vote accuracy across the repeated runs: per-system
+      accuracy of the majority outcome per question against the
+      single-pass headline, so run-to-run noise a vote would
+      remove (or entrench) is visible, in results.json and the
+      report, with tests
 
 ## Done
 

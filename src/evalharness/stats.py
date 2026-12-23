@@ -1,8 +1,9 @@
 """Statistics for evaluation: evals are experiments.
 
-Wilson intervals, seeded bootstrap CIs, McNemar's paired test,
-Holm–Bonferroni correction for families of tests, paired effect
-sizes, and a sample-size estimator — all standard library.
+Wilson intervals, seeded bootstrap CIs (including a group-stratified
+paired bootstrap), McNemar's paired test, Holm–Bonferroni correction
+for families of tests, paired effect sizes, and a sample-size
+estimator — all standard library.
 """
 import math
 import random
@@ -50,6 +51,56 @@ def bootstrap_diff_ci(a_correct, b_correct, n_boot=2000, seed=123):
     """Bootstrap CI for (accuracy_b - accuracy_a) on paired 0/1 outcomes."""
     diffs = [b - a for a, b in zip(a_correct, b_correct)]
     return bootstrap_ci(diffs, n_boot=n_boot, seed=seed)
+
+
+def bootstrap_group_stratified_diff_ci(groups, n_boot=2000, seed=123,
+                                       alpha=0.05):
+    """Paired bootstrap CI for an equal-weight-per-group B − A difference.
+
+    `groups` is a list of (a_correct, b_correct) paired 0/1 outcome
+    lists, one per group (here: one per gold category). The point
+    estimate this intervals is the plain mean of the per-group
+    accuracy differences, so a group with ten questions counts the
+    same as a group with one. Each replicate resamples questions
+    *within* each group, holding every group's size fixed, and each
+    resampled question contributes both systems' outcomes — the
+    pairing is preserved and no group can grow or shrink its way
+    into a different weight, which is exactly the reweighting the
+    stratified estimate is meant to rule out. Resampling the pooled
+    questions instead (bootstrap_diff_ci) would interval the
+    question-weighted difference, a different number.
+
+    Returns (low, high); (0.0, 0.0) when there are no groups,
+    matching the other helpers. Raises ValueError on a group whose
+    two outcome lists differ in length or are empty — an empty
+    group has no accuracy to average and can only be a caller bug.
+    The seeded RNG makes repeated runs reproduce the interval.
+    """
+    groups = [(list(a), list(b)) for a, b in groups]
+    for a_correct, b_correct in groups:
+        if len(a_correct) != len(b_correct) or not a_correct:
+            raise ValueError(
+                "cannot bootstrap stratified difference: each group "
+                "needs the same nonzero number of outcomes per system "
+                f"(got {len(a_correct)} vs {len(b_correct)})")
+    if not groups:
+        return (0.0, 0.0)
+    rng = random.Random(seed)
+    stats = []
+    for _ in range(n_boot):
+        total = 0.0
+        for a_correct, b_correct in groups:
+            n = len(a_correct)
+            diff = 0
+            for _ in range(n):
+                i = rng.randrange(n)
+                diff += (1 if b_correct[i] else 0) - (1 if a_correct[i] else 0)
+            total += diff / n
+        stats.append(total / len(groups))
+    stats.sort()
+    lo = stats[int((alpha / 2) * n_boot)]
+    hi = stats[min(n_boot - 1, int((1 - alpha / 2) * n_boot))]
+    return (lo, hi)
 
 
 def _cohens_h(accuracy_a, accuracy_b):

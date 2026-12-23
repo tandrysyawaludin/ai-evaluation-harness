@@ -35,9 +35,11 @@ from .judge import DISAGREEMENT_PATTERNS, calibrate
 from .metrics import (_where_conjuncts, canonicalise_sql, evaluate_system,
                      execute, normalise_sql)
 from .stats import (bootstrap_ci, bootstrap_cohens_h_ci,
-                    bootstrap_diff_ci, holm_bonferroni, mcnemar,
-                    paired_effect_size, percentile,
-                    sample_size_for_difference, wilson_interval)
+                    bootstrap_diff_ci,
+                    bootstrap_group_stratified_diff_ci,
+                    holm_bonferroni, mcnemar, paired_effect_size,
+                    percentile, sample_size_for_difference,
+                    wilson_interval)
 from .systems import SYSTEMS
 from .validate import validate_gold, validate_labels
 
@@ -2210,6 +2212,120 @@ def build_stratified_accuracy(per_difficulty):
     }
 
 
+def build_category_stratified_accuracy(gold, records_a, records_b):
+    """Category-stratified headline accuracy: equal weight per category.
+
+    The difficulty-stratified accuracy above stops a gold set heavy
+    in easy questions from inflating the headline; this is the same
+    guard on the other axis. Categories here run from one question
+    to ten, so the question-weighted headline lets the largest
+    category speak ten times as loudly as the smallest — a system
+    strong only where the questions happen to be numerous looks
+    better overall than it is across the kinds of question asked.
+    The category-stratified accuracy is the plain mean of the
+    per-category accuracies: every category carries weight
+    1 / (number of categories), whatever its size.
+
+    Each system carries its overall (question-weighted) accuracy,
+    its category-stratified accuracy, and the inflation between
+    them (overall − stratified: positive means the big categories
+    flatter the system, negative means they drag it down). The
+    stratified B − A difference carries a paired bootstrap CI that
+    resamples within each category at fixed category sizes
+    (stats.bootstrap_group_stratified_diff_ci), so the interval is
+    for the equal-weight difference actually reported, not the
+    pooled one. The smallest and largest categories are named with
+    their headline weight (n / total) against the equal weight, so
+    how far the headline weighting sits from equal is auditable.
+
+    Equal weighting is not free: a one-question category counts as
+    much as a ten-question one, so its 0% or 100% swings the
+    stratified number on a single question — read it next to the
+    per-category Wilson intervals, not instead of them. The count
+    of categories whose per-question B − A difference is constant
+    is carried too: when every category is constant (each system
+    unanimously right or wrong inside it, as templated categories
+    tend to be), within-category resampling cannot move the
+    stratified difference at all and its bootstrap CI collapses to
+    a point — a property of the gold set's unanimity, not proof
+    the difference is known exactly. Records must align with gold
+    by id, as in build_per_category. An empty gold set stratifies
+    to 0.0 for both systems, with no smallest or largest category.
+    """
+    if len(records_a) != len(records_b) or len(records_a) != len(gold):
+        raise ValueError(
+            "cannot build category-stratified accuracy: gold and "
+            f"record counts differ ({len(gold)} gold, "
+            f"{len(records_a)} system_a, {len(records_b)} system_b)")
+    for item, ra, rb in zip(gold, records_a, records_b):
+        if ra["id"] != item["id"] or rb["id"] != item["id"]:
+            raise ValueError(
+                "cannot build category-stratified accuracy: record "
+                f"ids misaligned with gold ({item['id']} vs "
+                f"{ra['id']} / {rb['id']})")
+    by_cat = defaultdict(lambda: {"a_flags": [], "b_flags": []})
+    for item, ra, rb in zip(gold, records_a, records_b):
+        c = by_cat[item["category"]]
+        c["a_flags"].append(int(ra["execution_correct"]))
+        c["b_flags"].append(int(rb["execution_correct"]))
+    categories = sorted(by_cat)
+    total = len(gold)
+
+    def system_block(flag_key):
+        correct = sum(sum(by_cat[cat][flag_key]) for cat in categories)
+        overall = correct / total if total else 0.0
+        stratified = (
+            sum(sum(by_cat[cat][flag_key]) / len(by_cat[cat][flag_key])
+                for cat in categories) / len(categories)
+            if categories else 0.0)
+        return {
+            "overall_accuracy": overall,
+            "category_stratified_accuracy": stratified,
+            "inflation_overall_minus_stratified": overall - stratified,
+        }
+
+    def extreme(pick):
+        if not categories:
+            return None
+        # Ties break alphabetically: categories is sorted and both
+        # min and max keep the first extremum they see.
+        cat = pick(categories, key=lambda c: len(by_cat[c]["a_flags"]))
+        n = len(by_cat[cat]["a_flags"])
+        return {
+            "category": cat,
+            "n": n,
+            "headline_weight": n / total,
+            "equal_weight": 1 / len(categories),
+            "headline_to_equal_weight_ratio": (
+                (n / total) / (1 / len(categories))),
+        }
+
+    a = system_block("a_flags")
+    b = system_block("b_flags")
+    return {
+        "categories": categories,
+        "category_count": len(categories),
+        "total_questions": total,
+        "system_a": a,
+        "system_b": b,
+        "overall_difference_b_minus_a": (
+            b["overall_accuracy"] - a["overall_accuracy"]),
+        "stratified_difference_b_minus_a": (
+            b["category_stratified_accuracy"]
+            - a["category_stratified_accuracy"]),
+        "stratified_difference_bootstrap_95ci":
+            bootstrap_group_stratified_diff_ci(
+                [(by_cat[cat]["a_flags"], by_cat[cat]["b_flags"])
+                 for cat in categories]),
+        "categories_with_constant_difference": sum(
+            1 for cat in categories
+            if len({b - a for a, b in zip(by_cat[cat]["a_flags"],
+                                          by_cat[cat]["b_flags"])}) == 1),
+        "smallest_category": extreme(min),
+        "largest_category": extreme(max),
+    }
+
+
 def build_worst_group_accuracy(per_category, per_difficulty,
                                thin_threshold=3):
     """Worst-group accuracy: each system's lowest per-category and
@@ -2562,6 +2678,13 @@ def _run_single_seed(runs, seed, gold, calibrate_judge=True):
     # the headline by volume alone.
     stratified = build_stratified_accuracy(difficulties)
 
+    # Category-stratified headline accuracy: the same guard on the
+    # category axis — equal weight per category, so the largest
+    # category cannot carry the headline by volume alone.
+    category_stratified = build_category_stratified_accuracy(
+        gold, per_system["system_a"]["records"],
+        per_system["system_b"]["records"])
+
     # Leave-one-out sensitivity: how much the headline numbers move
     # when any single question is dropped — one bad gold row should
     # not carry the headline.
@@ -2618,6 +2741,7 @@ def _run_single_seed(runs, seed, gold, calibrate_judge=True):
         "per_category_mcnemar": category_mcnemar,
         "per_difficulty": difficulties,
         "stratified_accuracy": stratified,
+        "category_stratified_accuracy": category_stratified,
         "worst_group_accuracy": build_worst_group_accuracy(
             categories, difficulties),
         "leave_one_out": leave_one_out,
@@ -2855,6 +2979,67 @@ def render_report(res, failures_csv=None, repo_root=ROOT):
                  f"{cmp_['accuracy_difference_b_minus_a']:+.1%} overall. "
                  f"When the two disagree, the stratified number is the one "
                  f"that survives rebalancing the gold set.")
+        L.append("")
+    cat_strat = res.get("category_stratified_accuracy")
+    if cat_strat and cat_strat["category_count"]:
+        largest = cat_strat["largest_category"]
+        smallest = cat_strat["smallest_category"]
+        L.append("## Category-stratified headline accuracy\\n")
+        L.append("The same guard on the category axis: the headline "
+                 "weights every question equally, so a category's "
+                 "voice is its share of the questions — here the "
+                 f"largest category, {largest['category']} "
+                 f"(n={largest['n']}), carries "
+                 f"{largest['headline_weight']:.1%} of the headline "
+                 f"against an equal weight of "
+                 f"{largest['equal_weight']:.1%} "
+                 f"({largest['headline_to_equal_weight_ratio']:.1f}×), "
+                 f"while the smallest, {smallest['category']} "
+                 f"(n={smallest['n']}), carries "
+                 f"{smallest['headline_weight']:.1%}. The "
+                 "category-stratified accuracy weights every one of "
+                 f"the {cat_strat['category_count']} categories "
+                 "equally instead — the plain mean of the "
+                 "per-category accuracies — so no category can carry "
+                 "the headline by volume alone. Equal weighting is "
+                 "not free: a one-question category counts as much "
+                 "as the largest, so read this next to the "
+                 "per-category Wilson intervals below, not instead "
+                 "of them.\\n")
+        L.append("| System | Overall accuracy | Category-stratified "
+                 "accuracy | Inflation (overall − stratified) |")
+        L.append("|---|---|---|---|")
+        for name, s in (("system_a", a), ("system_b", b)):
+            block = cat_strat[name]
+            L.append(f"| {name} | {block['overall_accuracy']:.1%} "
+                     f"({s['correct']}/{s['n']}) | "
+                     f"{block['category_stratified_accuracy']:.1%} | "
+                     f"{block['inflation_overall_minus_stratified']:+.1%} |")
+        L.append("")
+        ci = cat_strat["stratified_difference_bootstrap_95ci"]
+        L.append(f"The category-stratified B − A difference is "
+                 f"{cat_strat['stratified_difference_b_minus_a']:+.1%} "
+                 f"(paired bootstrap 95% CI [{ci[0]:+.3f}, "
+                 f"{ci[1]:+.3f}], resampling within each category at "
+                 f"fixed category sizes), against "
+                 f"{cat_strat['overall_difference_b_minus_a']:+.1%} "
+                 f"overall. When the two disagree, the stratified "
+                 f"number is the one that survives rebalancing the "
+                 f"categories; a positive inflation means the big "
+                 f"categories flatter that system, a negative one "
+                 f"means they drag it down.")
+        if (cat_strat.get("categories_with_constant_difference")
+                == cat_strat["category_count"]):
+            L.append("The interval has zero width because every "
+                     "category's per-question B − A difference is "
+                     "constant — inside each category the systems "
+                     "are unanimous — so resampling within "
+                     "categories cannot move the stratified "
+                     "difference. That is a property of this gold "
+                     "set's unanimity, not proof the difference is "
+                     "known exactly; the per-category Wilson "
+                     "intervals still carry the small-n uncertainty.")
+            L.append("")
         L.append("")
     worst = res.get("worst_group_accuracy")
     if worst:
@@ -4591,6 +4776,17 @@ def main():
               f"system_a {strat['system_a_stratified_accuracy']:.1%}, "
               f"system_b {strat['system_b_stratified_accuracy']:.1%} "
               f"(B-A {strat['stratified_difference_b_minus_a']:+.1%})")
+    cat_strat = res.get("category_stratified_accuracy")
+    if cat_strat and cat_strat["category_count"]:
+        ci = cat_strat["stratified_difference_bootstrap_95ci"]
+        print(f"category-stratified accuracy (equal-weight over "
+              f"{cat_strat['category_count']} categories): "
+              f"system_a "
+              f"{cat_strat['system_a']['category_stratified_accuracy']:.1%}, "
+              f"system_b "
+              f"{cat_strat['system_b']['category_stratified_accuracy']:.1%} "
+              f"(B-A {cat_strat['stratified_difference_b_minus_a']:+.1%}, "
+              f"paired bootstrap 95% CI [{ci[0]:+.3f}, {ci[1]:+.3f}])")
     worst = res.get("worst_group_accuracy")
     if worst:
         parts = []
