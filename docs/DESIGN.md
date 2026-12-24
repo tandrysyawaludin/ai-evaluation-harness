@@ -161,6 +161,21 @@ Principles:
   together and no discordance is invented — next to the difference
   CI, so a magnitude label whose interval reaches across zero or
   into a smaller band is not read as settled.
+- **System-vs-system agreement** next to the difference statistics:
+  raw agreement (both correct or both wrong) and Cohen's kappa
+  between the two systems' correctness, correcting for the agreement
+  the two accuracies alone predict. The both-wrong count rides along
+  as the shared failure set — questions neither system solves, which
+  McNemar and Cohen's h cannot see. A constant marginal (a perfect or
+  always-wrong system) collapses kappa to exactly 0 whatever the
+  other system does, and leaves it undefined (0/0, reported as null)
+  when both systems are constant alike; that case is flagged in
+  `results.json` and the report so the collapsed kappa is never read
+  as "no agreement beyond chance" and the raw agreement and
+  both-wrong count carry the meaning instead. This is not a
+  theoretical corner: system_b is currently perfect on the gold set,
+  so its kappa against system_a is 0.000 at 44.6% raw agreement with
+  0 both-wrong — the flag is what keeps that honest.
 - **Category-stratified accuracy** next to the difficulty-stratified
   headline: the plain mean of the per-category accuracies, so every
   category carries equal weight whatever its size and the largest

@@ -1,6 +1,6 @@
 # Evaluation Report — Brokerage Text-to-SQL Agent
 
-Provenance: gold set `data/gold.jsonl` SHA-256 `e383917514ff10694b673f614d892910917f107176e181c710611bc8b9cc8ea1` · harness commit `c48a67c2daae26855561c1f79d9f4459676523fe` — ⚠ working tree had uncommitted changes
+Provenance: gold set `data/gold.jsonl` SHA-256 `e383917514ff10694b673f614d892910917f107176e181c710611bc8b9cc8ea1` · harness commit `3b1f09f00b2c8c28a3b6e98b33af294c16e2eb03` — ⚠ working tree had uncommitted changes
 
 Gold set: **65 questions** · DB seed: 42 · Runs per system: 3
 
@@ -54,6 +54,8 @@ The headline is an average, and an average can look healthy while one kind of qu
 - McNemar's test (paired, same questions): b = 36 (A wrong, B right), c = 0 (A right, B wrong), p = 5.433e-09
 - Effect size: Cohen's h = **+1.679** (large by Cohen's rough 0.2 / 0.5 / 0.8 conventions). Its paired bootstrap 95% CI is [+1.432, +1.932] (whole questions resampled, so both systems' outcomes on a question move together) — the whole interval is above zero. The p-value above says whether the difference is distinguishable from noise; h says how big it is, on an arcsine scale that stays comparable across baselines where a raw percentage-point gap does not.
 - Discordant-pair odds ratio (b/c): **∞** (b = 36, c = 0 — B wins every discordant question, so the raw ratio divides by zero; the Haldane–Anscombe corrected estimate (b + 0.5)/(c + 0.5) is 73.0).
+- System-vs-system agreement: raw agreement **44.6%** (29/65: 29 both correct, 0 both wrong, 36 B only, 0 A only); Cohen's kappa = **0.000**, against 44.6% agreement expected from the two accuracies alone.
+  - ⚠ Constant marginal: system_b is correct on every question, so kappa collapses to 0 whatever the other system does — do not read it as agreement no better than chance. The readable numbers here are the raw agreement and the both-wrong count (0), the shared failures neither system solves.
 - Verdict: the difference is **statistically significant at the 5% level**.
 - To detect a further 5pp improvement over system_a with 80% power would need ~1562 gold questions per system (normal approximation) — a concrete argument for growing the gold set.
 
@@ -210,19 +212,19 @@ Reading: a question degenerate under every seed needs fixing in the gold set or 
 
 | System | Mean | Mean 95% bootstrap CI | p95 | p99 | Max |
 |---|---|---|---|---|---|
-| system_a | 0.03 ms | [0.01, 0.09] ms | 0.03 ms | 1.33 ms | 1.33 ms |
+| system_a | 0.02 ms | [0.01, 0.07] ms | 0.01 ms | 0.95 ms | 0.95 ms |
 | system_b | 0.01 ms | [0.01, 0.01] ms | 0.01 ms | 0.04 ms | 0.04 ms |
 
 The p99 and maximum are the tail profile: p95 covers the slowest 5% of questions, p99 the slowest 1%, and the maximum is the single slowest question, so a good mean cannot hide a bad tail. The slowest questions behind each tail:
 
-- system_a slowest: q001 (count_total, easy, 1.33 ms), q005 (count_by_side, easy, 0.10 ms), q044 (sum_value_by_side, easy, 0.05 ms), q016 (sum_quantity_by_symbol, easy, 0.03 ms), q002 (count_total, easy, 0.02 ms).
-- system_b slowest: q001 (count_total, easy, 0.04 ms), q059 (count_by_date_range, easy, 0.04 ms), q002 (count_total, easy, 0.02 ms), q005 (count_by_side, easy, 0.01 ms), q043 (sum_value_by_side, easy, 0.01 ms).
+- system_a slowest: q001 (count_total, easy, 0.95 ms), q002 (count_total, easy, 0.02 ms), q006 (count_by_side, easy, 0.02 ms), q005 (count_by_side, easy, 0.01 ms), q014 (sum_quantity_by_symbol, easy, 0.01 ms).
+- system_b slowest: q001 (count_total, easy, 0.04 ms), q027 (avg_price_by_symbol, easy, 0.02 ms), q002 (count_total, easy, 0.02 ms), q005 (count_by_side, easy, 0.01 ms), q036 (top_symbol_by_value, hard, 0.01 ms).
 
 Latency by outcome — the same latencies split by whether the answer was correct, so slow failures and fast wrong answers are visible next to the tail. A positive difference means incorrect answers are slower than correct ones; "—" means that outcome never happened, so there is no latency for it (not a 0 ms latency).
 
 | System | Correct n | Correct mean | Correct median | Incorrect n | Incorrect mean | Incorrect median | Mean diff (incorrect − correct) | Median diff (incorrect − correct) |
 |---|---|---|---|---|---|---|---|---|
-| system_a | 29 | 0.06 ms | 0.01 ms | 36 | 0.01 ms | 0.01 ms | -0.04 ms | +0.00 ms |
+| system_a | 29 | 0.04 ms | 0.01 ms | 36 | 0.01 ms | 0.01 ms | -0.03 ms | +0.00 ms |
 | system_b | 65 | 0.01 ms | 0.01 ms | 0 | — | — | — | — |
 
 Reading: incorrect answers much slower than correct ones mean the system spends its time budget on questions it still gets wrong; incorrect answers much faster can mean it gives up or guesses quickly on the hard questions instead of working on them. Read the median next to the mean — a mean gap with no median gap is a few very slow failures, not a typical failure being slow.

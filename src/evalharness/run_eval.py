@@ -39,6 +39,7 @@ from .stats import (bootstrap_ci, bootstrap_cohens_h_ci,
                     bootstrap_group_stratified_diff_ci,
                     holm_bonferroni, mcnemar, paired_effect_size,
                     percentile, sample_size_for_difference,
+                    system_agreement,
                     wilson_interval)
 from .systems import SYSTEMS
 from .validate import validate_gold, validate_labels
@@ -2732,6 +2733,12 @@ def _run_single_seed(runs, seed, gold, calibrate_judge=True):
             # Cohen's h (with its paired bootstrap CI) and the
             # discordant-pair odds ratio.
             "effect_size": effect_size,
+            # How much the systems overlap, next to how much they
+            # differ: raw agreement and Cohen's kappa between their
+            # correctness, with a constant marginal (a perfect or
+            # always-wrong system) flagged — there kappa collapses
+            # and the both-wrong count is the readable number.
+            "system_agreement": system_agreement(a_flags, b_flags),
             "win_loss": build_win_loss(
                 per_system["system_a"]["records"],
                 per_system["system_b"]["records"]),
@@ -3152,6 +3159,49 @@ def render_report(res, failures_csv=None, repo_root=ROOT):
                      "there are no discordant questions, so the systems "
                      "agree on every question and the ratio carries no "
                      "information.")
+    sa = cmp_.get("system_agreement")
+    if sa:
+        # Overlap next to difference: raw agreement counts the
+        # concordant questions, kappa corrects it for the agreement
+        # the two accuracies alone predict. A constant marginal
+        # (perfect or always-wrong system) collapses kappa to 0 —
+        # or leaves it undefined when both are constant alike — so
+        # that case is flagged and the both-wrong count, the shared
+        # failure set, is foregrounded instead.
+        kappa = sa["cohens_kappa"]
+        kappa_text = (f"Cohen's kappa = **{kappa:.3f}**"
+                      if kappa is not None else
+                      "Cohen's kappa is **undefined** (expected "
+                      "agreement is 100%, so kappa is 0/0)")
+        L.append(f"- System-vs-system agreement: raw agreement "
+                 f"**{sa['agreement']:.1%}** ({sa['both_correct'] + sa['both_wrong']}"
+                 f"/{sa['n']}: {sa['both_correct']} both correct, "
+                 f"{sa['both_wrong']} both wrong, {sa['b_only']} B only, "
+                 f"{sa['a_only']} A only); {kappa_text}, against "
+                 f"{sa['expected_agreement']:.1%} agreement expected "
+                 f"from the two accuracies alone.")
+        if sa["constant_marginal"]:
+            constant = []
+            for name in sa["constant_systems"]:
+                hits = (sa["both_correct"] + sa["a_only"]
+                        if name == "system_a"
+                        else sa["both_correct"] + sa["b_only"])
+                constant.append(
+                    f"{name} is {'correct' if hits else 'wrong'} on "
+                    f"every question")
+            L.append(f"  - ⚠ Constant marginal: {'; '.join(constant)}, "
+                     f"so kappa "
+                     f"{'collapses to 0 whatever the other system does' if kappa is not None else 'has no variance to work with'} "
+                     f"— do not read it as agreement no better than "
+                     f"chance. The readable numbers here are the raw "
+                     f"agreement and the both-wrong count "
+                     f"({sa['both_wrong']}), the shared failures "
+                     f"neither system solves.")
+        elif sa["both_wrong"]:
+            L.append(f"  - The {sa['both_wrong']} both-wrong questions "
+                     f"are shared failures neither system solves — "
+                     f"invisible to the difference statistics above, "
+                     f"which only see the discordant questions.")
     verdict = ("statistically significant at the 5% level"
                if mc["p_value"] < 0.05 else "not significant at the 5% level")
     L.append(f"- Verdict: the difference is **{verdict}**.")
@@ -4770,6 +4820,18 @@ def main():
         print(f"Effect size: Cohen's h={es['cohens_h']:+.3f} "
               f"({es['cohens_h_magnitude']}{h_ci_text}), "
               f"discordant-pair odds ratio={odds_text}")
+    sa = res["comparison"].get("system_agreement")
+    if sa:
+        kappa_text = (f"{sa['cohens_kappa']:.3f}"
+                      if sa["cohens_kappa"] is not None else "undefined")
+        constant_text = (
+            f" (constant marginal: {', '.join(sa['constant_systems'])}"
+            f" — kappa collapsed, read the both-wrong count)"
+            if sa["constant_marginal"] else "")
+        print(f"system agreement: raw {sa['agreement']:.1%} "
+              f"({sa['both_correct']} both correct, "
+              f"{sa['both_wrong']} both wrong), "
+              f"Cohen's kappa={kappa_text}{constant_text}")
     strat = res.get("stratified_accuracy")
     if strat:
         print(f"stratified accuracy (equal-weight by difficulty): "

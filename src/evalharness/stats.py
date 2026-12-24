@@ -2,8 +2,8 @@
 
 Wilson intervals, seeded bootstrap CIs (including a group-stratified
 paired bootstrap), McNemar's paired test, Holm–Bonferroni correction
-for families of tests, paired effect sizes, and a sample-size
-estimator — all standard library.
+for families of tests, paired effect sizes, system-vs-system
+agreement, and a sample-size estimator — all standard library.
 """
 import math
 import random
@@ -268,6 +268,83 @@ def paired_effect_size(a_correct, b_correct):
         "discordant_odds_ratio_corrected": (
             (b_only + 0.5) / (a_only + 0.5)
             if b_only + a_only else None),
+    }
+
+
+def system_agreement(a_correct, b_correct):
+    """Raw agreement and Cohen's kappa between the systems' correctness.
+
+    McNemar and Cohen's h describe the *difference* between the two
+    systems; this describes how much they *overlap*. Raw agreement is
+    the share of questions both systems get right or both get wrong.
+    Kappa corrects it for the agreement expected from the two
+    accuracies alone, (observed − expected) / (1 − expected), so a
+    high raw agreement that is mostly "both usually right" is not
+    read as the systems behaving alike question by question. The
+    both-wrong count is carried alongside because it is the shared
+    failure set — the questions neither system solves, which no
+    difference statistic surfaces.
+
+    The degenerate case is a constant marginal: a system that is
+    correct on every question, or wrong on every one. Observed
+    agreement then equals expected agreement whatever the other
+    system does, so kappa collapses to exactly 0 — not because the
+    systems agree no better than chance, but because kappa has no
+    variance left to work with. When both systems are constant on
+    the same outcome, expected agreement is 1 and kappa is 0/0:
+    undefined, reported as None rather than a conventional 1.0 that
+    would claim measured agreement where nothing varied. Either way
+    `constant_marginal` flags it and `constant_systems` names the
+    system(s), so the report can foreground the readable numbers —
+    raw agreement and the both-wrong count — instead of the
+    collapsed kappa.
+
+    Returns a JSON-serialisable dict: n, both_correct, both_wrong,
+    a_only, b_only, agreement, expected_agreement, cohens_kappa
+    (None when undefined), constant_marginal, constant_systems.
+    """
+    if len(a_correct) != len(b_correct):
+        raise ValueError(
+            "cannot compute system agreement: outcome counts differ "
+            f"({len(a_correct)} vs {len(b_correct)})")
+    n = len(a_correct)
+    both_correct = sum(1 for a, b in zip(a_correct, b_correct) if a and b)
+    both_wrong = sum(1 for a, b in zip(a_correct, b_correct)
+                     if not a and not b)
+    a_only = sum(1 for a, b in zip(a_correct, b_correct) if a and not b)
+    b_only = sum(1 for a, b in zip(a_correct, b_correct) if not a and b)
+    a_hits = both_correct + a_only
+    b_hits = both_correct + b_only
+    constant_systems = []
+    if n and a_hits in (0, n):
+        constant_systems.append("system_a")
+    if n and b_hits in (0, n):
+        constant_systems.append("system_b")
+    agreement = (both_correct + both_wrong) / n if n else 0.0
+    if n:
+        p_a, p_b = a_hits / n, b_hits / n
+        expected = p_a * p_b + (1 - p_a) * (1 - p_b)
+    else:
+        expected = 0.0
+    if not n or expected == 1.0:
+        kappa = None
+    elif constant_systems:
+        # Exactly 0 by construction (observed == expected); stated
+        # directly so floating-point noise cannot print 1e-17.
+        kappa = 0.0
+    else:
+        kappa = (agreement - expected) / (1 - expected)
+    return {
+        "n": n,
+        "both_correct": both_correct,
+        "both_wrong": both_wrong,
+        "a_only": a_only,
+        "b_only": b_only,
+        "agreement": agreement,
+        "expected_agreement": expected,
+        "cohens_kappa": kappa,
+        "constant_marginal": bool(constant_systems),
+        "constant_systems": constant_systems,
     }
 
 

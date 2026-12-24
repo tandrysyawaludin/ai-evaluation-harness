@@ -153,7 +153,7 @@ commit with tests passing and the regression gate green.
       bootstrap CI for the stratified B − A difference, so the
       largest category cannot carry the headline by volume alone,
       in results.json and the report, with tests
-- [ ] System-vs-system agreement: raw agreement and Cohen's kappa
+- [x] System-vs-system agreement: raw agreement and Cohen's kappa
       between the two systems' correctness, flagging a constant
       marginal (a perfect or always-wrong system) where kappa
       collapses and the both-wrong count is the readable number,
