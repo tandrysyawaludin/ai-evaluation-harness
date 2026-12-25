@@ -1,6 +1,6 @@
 # Evaluation Report — Brokerage Text-to-SQL Agent
 
-Provenance: gold set `data/gold.jsonl` SHA-256 `e383917514ff10694b673f614d892910917f107176e181c710611bc8b9cc8ea1` · harness commit `3b1f09f00b2c8c28a3b6e98b33af294c16e2eb03` — ⚠ working tree had uncommitted changes
+Provenance: gold set `data/gold.jsonl` SHA-256 `e383917514ff10694b673f614d892910917f107176e181c710611bc8b9cc8ea1` · harness commit `4126d5293d04e20c2a552790cb0fb17087ccca50` — ⚠ working tree had uncommitted changes
 
 Gold set: **65 questions** · DB seed: 42 · Runs per system: 3
 
@@ -212,19 +212,19 @@ Reading: a question degenerate under every seed needs fixing in the gold set or 
 
 | System | Mean | Mean 95% bootstrap CI | p95 | p99 | Max |
 |---|---|---|---|---|---|
-| system_a | 0.02 ms | [0.01, 0.07] ms | 0.01 ms | 0.95 ms | 0.95 ms |
-| system_b | 0.01 ms | [0.01, 0.01] ms | 0.01 ms | 0.04 ms | 0.04 ms |
+| system_a | 0.03 ms | [0.01, 0.07] ms | 0.01 ms | 1.06 ms | 1.06 ms |
+| system_b | 0.01 ms | [0.01, 0.01] ms | 0.02 ms | 0.04 ms | 0.04 ms |
 
 The p99 and maximum are the tail profile: p95 covers the slowest 5% of questions, p99 the slowest 1%, and the maximum is the single slowest question, so a good mean cannot hide a bad tail. The slowest questions behind each tail:
 
-- system_a slowest: q001 (count_total, easy, 0.95 ms), q002 (count_total, easy, 0.02 ms), q006 (count_by_side, easy, 0.02 ms), q005 (count_by_side, easy, 0.01 ms), q014 (sum_quantity_by_symbol, easy, 0.01 ms).
-- system_b slowest: q001 (count_total, easy, 0.04 ms), q027 (avg_price_by_symbol, easy, 0.02 ms), q002 (count_total, easy, 0.02 ms), q005 (count_by_side, easy, 0.01 ms), q036 (top_symbol_by_value, hard, 0.01 ms).
+- system_a slowest: q001 (count_total, easy, 1.06 ms), q002 (count_total, easy, 0.02 ms), q006 (count_by_side, easy, 0.02 ms), q043 (sum_value_by_side, easy, 0.01 ms), q003 (count_total, easy, 0.01 ms).
+- system_b slowest: q001 (count_total, easy, 0.04 ms), q023 (sum_value_by_symbol, hard, 0.03 ms), q044 (sum_value_by_side, easy, 0.03 ms), q058 (count_by_date_range, easy, 0.02 ms), q020 (sum_value_by_symbol, hard, 0.02 ms).
 
 Latency by outcome — the same latencies split by whether the answer was correct, so slow failures and fast wrong answers are visible next to the tail. A positive difference means incorrect answers are slower than correct ones; "—" means that outcome never happened, so there is no latency for it (not a 0 ms latency).
 
 | System | Correct n | Correct mean | Correct median | Incorrect n | Incorrect mean | Incorrect median | Mean diff (incorrect − correct) | Median diff (incorrect − correct) |
 |---|---|---|---|---|---|---|---|---|
-| system_a | 29 | 0.04 ms | 0.01 ms | 36 | 0.01 ms | 0.01 ms | -0.03 ms | +0.00 ms |
+| system_a | 29 | 0.05 ms | 0.01 ms | 36 | 0.01 ms | 0.01 ms | -0.04 ms | +0.00 ms |
 | system_b | 65 | 0.01 ms | 0.01 ms | 0 | — | — | — | — |
 
 Reading: incorrect answers much slower than correct ones mean the system spends its time budget on questions it still gets wrong; incorrect answers much faster can mean it gives up or guesses quickly on the hard questions instead of working on them. Read the median next to the mean — a mean gap with no median gap is a few very slow failures, not a typical failure being slow.
@@ -561,6 +561,20 @@ Construct coverage says what SQL a system must write; this says what result it m
 Overall: 65 scalar, 0 single-row, 0 multi-row and 0 empty of 65 gold answers (100.0% scalar); mean 1.00 rows (max 1) and mean 1.00 columns (max 1).
 All-scalar categories: avg_price_by_symbol, avg_quantity, avg_quantity_by_side, count_by_account, count_by_country, count_by_date_range, count_by_side, count_by_status, count_total, distinct_count, max_quantity, sum_quantity_by_side_symbol, sum_quantity_by_symbol, sum_quantity_filled_by_symbol, sum_value_by_country, sum_value_by_side, sum_value_by_symbol, top_account_by_orders, top_symbol_by_value, top_symbol_by_volume.
 Verdict: the gold set is **scalar-dominated — at least 80% of gold answers are a single value, so the headline mostly measures aggregation to one number; multi-row and multi-column questions are what would measure returning a table**.
+
+## Accuracy by gold answer shape
+
+The profile above counts the shapes; this says whether the systems can return each one. Each row is the accuracy on exactly the questions whose gold answer has that shape on the primary seed (42), with a Wilson 95% CI. Unlike constructs, the shapes partition the gold set — every question has exactly one — so the counts sum to the gold-set size and the headline is their weighted mean. **Absent** rows are unmeasured: no gold answer has that shape, so nothing here says the systems can or cannot return it. **Thin** rows (fewer than 3 questions) rest on too little to read.
+
+| Gold answer shape | n | Share | system_a | 95% Wilson CI | system_b | 95% Wilson CI | B − A | Status |
+|---|---|---|---|---|---|---|---|---|
+| Empty | 0 | 0.0% | — | — | — | — | — | absent ⚠ |
+| Scalar | 65 | 100.0% | 44.6% (29/65) | [0.332, 0.567] | 100.0% (65/65) | [0.944, 1.000] | +55.4% | covered |
+| Single-row | 0 | 0.0% | — | — | — | — | — | absent ⚠ |
+| Multi-row | 0 | 0.0% | — | — | — | — | — | absent ⚠ |
+
+Non-scalar aggregate: no non-scalar gold answers — only scalar accuracy is measured, so the headline says nothing about returning rows or columns.
+Absent — no accuracy exists to report: Empty, Single-row, Multi-row.
 
 ## Question-length profile
 

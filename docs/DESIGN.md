@@ -49,7 +49,18 @@ Principles:
   and multi-row, with column counts per category — flagging a set at
   least 80% scalars as scalar-dominated: it measures aggregation to
   one number and says little about returning the right rows in the
-  right columns, several of them. The wording itself is profiled
+  right columns, several of them. Counting shapes still does not say
+  whether a system can return each one, so the report also splits
+  accuracy by gold answer shape — each system's accuracy, with a
+  Wilson interval, on the scalar / single-row / multi-row / empty
+  questions, plus a non-scalar aggregate as the direct contrast with
+  the scalar row. The shapes partition the gold set (unlike the
+  overlapping construct rows), an absent shape carries no accuracy
+  rather than a misleading 0%, and when only scalars exist the
+  report says so plainly: the headline is a single-number accuracy
+  and returning a table is unmeasured. That is the current gold
+  set — all 65 answers scalar — so the scalar row is the headline
+  and the other rows are absent. The wording itself is profiled
   too: word counts per difficulty and category, with Tukey-fence
   outliers within each difficulty flagged for a label re-read — a
   long question labelled easy or a terse one labelled hard may mean

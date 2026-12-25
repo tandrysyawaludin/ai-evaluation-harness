@@ -1667,6 +1667,127 @@ def build_gold_answer_shape(conn, gold, seed=None,
     }
 
 
+GOLD_ANSWER_SHAPE_LABELS = {
+    "empty": "Empty",
+    "scalar": "Scalar",
+    "single_row": "Single-row",
+    "multi_row": "Multi-row",
+}
+
+
+def _shape_accuracy_row(label, n, correct_a, correct_b, total,
+                        thin_threshold):
+    """One accuracy row (a shape, or the non-scalar aggregate)."""
+    if n == 0:
+        status = "absent"
+    elif n < thin_threshold:
+        status = "thin"
+    else:
+        status = "covered"
+    return {
+        "label": label,
+        "n": n,
+        "share": n / total if total else 0.0,
+        "status": status,
+        "system_a_correct": correct_a,
+        "system_b_correct": correct_b,
+        "system_a_accuracy": correct_a / n if n else None,
+        "system_b_accuracy": correct_b / n if n else None,
+        "system_a_wilson_95ci": (wilson_interval(correct_a, n)
+                                 if n else None),
+        "system_b_wilson_95ci": (wilson_interval(correct_b, n)
+                                 if n else None),
+        "difference_b_minus_a": ((correct_b - correct_a) / n
+                                 if n else None),
+    }
+
+
+def build_accuracy_by_gold_answer_shape(shape_profile, records_a,
+                                        records_b, thin_threshold=3):
+    """Execution accuracy split by the shape of the gold answer.
+
+    The answer-shape profile counts how many gold answers are
+    scalar, single-row, multi-row or empty; it does not say whether
+    either system can actually return each shape. This is the
+    accuracy version: each system's accuracy, with a Wilson 95%
+    CI, on exactly the questions whose gold answer has that shape
+    on the primary seed, plus the B − A difference per shape — a
+    system that aggregates to one number reliably but cannot
+    return a table shows up here where the headline averages the
+    two together.
+
+    Unlike per-construct accuracy the shapes partition the gold
+    set (every question has exactly one shape), so the counts sum
+    to the gold-set size and the headline is their weighted mean.
+    A shape with no questions carries n = 0 and None accuracies:
+    returning that shape is unmeasured, and None says that where
+    0% would claim the systems fail at it. Thin shapes (fewer
+    than `thin_threshold` questions) are flagged with the same
+    status vocabulary as the other profiles. The non-scalar
+    aggregate (single-row + multi-row + empty) is the direct
+    contrast with the scalar row: when it is absent, the headline
+    is purely a single-number accuracy. `shape_profile` is the
+    dict from build_gold_answer_shape, so the shapes and the
+    accuracies always describe the same seed and the same
+    (possibly category-filtered) subset; records must align with
+    its per-question rows by id.
+    """
+    questions = shape_profile["questions"]
+    if len(records_a) != len(records_b) \
+            or len(records_a) != len(questions):
+        raise ValueError(
+            "cannot build accuracy by gold answer shape: shape and "
+            f"record counts differ ({len(questions)} shaped, "
+            f"{len(records_a)} system_a, {len(records_b)} system_b)")
+    tallies = {shape: {"n": 0, "a": 0, "b": 0}
+               for shape in GOLD_ANSWER_SHAPES}
+    for q, ra, rb in zip(questions, records_a, records_b):
+        if ra["id"] != q["id"] or rb["id"] != q["id"]:
+            raise ValueError(
+                "cannot build accuracy by gold answer shape: record "
+                f"ids misaligned with shaped questions ({q['id']} "
+                f"vs {ra['id']} / {rb['id']})")
+        if q["shape"] not in tallies:
+            raise ValueError(
+                "cannot build accuracy by gold answer shape: "
+                f"unknown shape {q['shape']!r} for {q['id']}")
+        t = tallies[q["shape"]]
+        t["n"] += 1
+        t["a"] += int(ra["execution_correct"])
+        t["b"] += int(rb["execution_correct"])
+    total = len(questions)
+    shapes = {
+        shape: _shape_accuracy_row(
+            GOLD_ANSWER_SHAPE_LABELS[shape], tallies[shape]["n"],
+            tallies[shape]["a"], tallies[shape]["b"], total,
+            thin_threshold)
+        for shape in GOLD_ANSWER_SHAPES
+    }
+    non_scalar = _shape_accuracy_row(
+        "Non-scalar",
+        sum(tallies[s]["n"] for s in GOLD_ANSWER_SHAPES
+            if s != "scalar"),
+        sum(tallies[s]["a"] for s in GOLD_ANSWER_SHAPES
+            if s != "scalar"),
+        sum(tallies[s]["b"] for s in GOLD_ANSWER_SHAPES
+            if s != "scalar"),
+        total, thin_threshold)
+    return {
+        "thin_threshold": thin_threshold,
+        "db_seed": shape_profile.get("db_seed"),
+        "total_questions": total,
+        "shapes": shapes,
+        "non_scalar": non_scalar,
+        "absent_shapes": [shape for shape, v in shapes.items()
+                          if v["status"] == "absent"],
+        "thin_shapes": [{"shape": shape, "count": v["n"]}
+                        for shape, v in shapes.items()
+                        if v["status"] == "thin"],
+        "only_scalar_measured": (
+            total > 0 and non_scalar["n"] == 0),
+    }
+
+
 def question_word_count(question):
     """Words in one gold question.
 
@@ -2693,6 +2814,15 @@ def _run_single_seed(runs, seed, gold, calibrate_judge=True):
         per_system["system_a"]["records"],
         per_system["system_b"]["records"])
 
+    # Gold answer shapes on this seed, and accuracy split by shape:
+    # the profile counts the shapes, the split says whether either
+    # system can return each one. Built once here so both describe
+    # the same questions on the same seed.
+    gold_answer_shape = build_gold_answer_shape(conn, gold, seed=seed)
+    accuracy_by_shape = build_accuracy_by_gold_answer_shape(
+        gold_answer_shape, per_system["system_a"]["records"],
+        per_system["system_b"]["records"])
+
     errors_a = [r for r in per_system["system_a"]["records"] if r["error"]]
 
     judge_result = None
@@ -2767,7 +2897,8 @@ def _run_single_seed(runs, seed, gold, calibrate_judge=True):
         "per_construct_accuracy": build_per_construct_accuracy(
             gold, per_system["system_a"]["records"],
             per_system["system_b"]["records"]),
-        "gold_answer_shape": build_gold_answer_shape(conn, gold, seed=seed),
+        "gold_answer_shape": gold_answer_shape,
+        "accuracy_by_gold_answer_shape": accuracy_by_shape,
         "question_length_profile": build_question_length_profile(gold),
         "gold_degeneracy": build_gold_degeneracy(conn, gold, seed=seed),
         "split_half": build_split_half(
@@ -4119,6 +4250,90 @@ def render_report(res, failures_csv=None, repo_root=ROOT):
                 f"rows and columns, not only single values")
             L.append(f"Verdict: the gold set is **{verdict}**.")
         L.append("")
+    by_shape = res.get("accuracy_by_gold_answer_shape")
+    if by_shape:
+        L.append("## Accuracy by gold answer shape\n")
+        L.append("The profile above counts the shapes; this says "
+                 "whether the systems can return each one. Each row "
+                 "is the accuracy on exactly the questions whose "
+                 "gold answer has that shape on the primary seed"
+                 + (f" ({by_shape['db_seed']})"
+                    if by_shape.get("db_seed") is not None else "")
+                 + ", with a Wilson 95% CI. Unlike constructs, the "
+                 "shapes partition the gold set — every question "
+                 "has exactly one — so the counts sum to the "
+                 "gold-set size and the headline is their weighted "
+                 "mean. **Absent** rows are unmeasured: no gold "
+                 "answer has that shape, so nothing here says the "
+                 "systems can or cannot return it. **Thin** rows "
+                 "(fewer than "
+                 f"{by_shape['thin_threshold']} questions) rest on "
+                 "too little to read.\n")
+        if by_shape["total_questions"] == 0:
+            L.append("No gold questions — no shape accuracy to "
+                     "report.")
+        else:
+            L.append("| Gold answer shape | n | Share | system_a | "
+                     "95% Wilson CI | system_b | 95% Wilson CI | "
+                     "B − A | Status |")
+            L.append("|---|---|---|---|---|---|---|---|---|")
+            for v in by_shape["shapes"].values():
+                flag = " ⚠" if v["status"] != "covered" else ""
+                if v["n"] == 0:
+                    L.append(f"| {v['label']} | 0 | 0.0% | — | — | "
+                             f"— | — | — | {v['status']}{flag} |")
+                else:
+                    L.append(
+                        f"| {v['label']} | {v['n']} "
+                        f"| {v['share']:.1%} "
+                        f"| {v['system_a_accuracy']:.1%} "
+                        f"({v['system_a_correct']}/{v['n']}) "
+                        f"| {_wilson_cell(v['system_a_wilson_95ci'])} "
+                        f"| {v['system_b_accuracy']:.1%} "
+                        f"({v['system_b_correct']}/{v['n']}) "
+                        f"| {_wilson_cell(v['system_b_wilson_95ci'])} "
+                        f"| {v['difference_b_minus_a']:+.1%} "
+                        f"| {v['status']}{flag} |")
+            L.append("")
+            non_scalar = by_shape["non_scalar"]
+            if non_scalar["n"] == 0:
+                L.append("Non-scalar aggregate: no non-scalar gold "
+                         "answers — only scalar accuracy is "
+                         "measured, so the headline says nothing "
+                         "about returning rows or columns.")
+            else:
+                scalar = by_shape["shapes"]["scalar"]
+                scalar_text = (
+                    f"scalar system_a "
+                    f"{scalar['system_a_accuracy']:.1%}, system_b "
+                    f"{scalar['system_b_accuracy']:.1%}"
+                    if scalar["n"] else "no scalar gold answers")
+                L.append(
+                    f"Non-scalar aggregate (single-row + multi-row "
+                    f"+ empty): system_a "
+                    f"{non_scalar['system_a_accuracy']:.1%} "
+                    f"({non_scalar['system_a_correct']}/"
+                    f"{non_scalar['n']}), system_b "
+                    f"{non_scalar['system_b_accuracy']:.1%} "
+                    f"({non_scalar['system_b_correct']}/"
+                    f"{non_scalar['n']}), B − A "
+                    f"{non_scalar['difference_b_minus_a']:+.1%} — "
+                    f"against {scalar_text}.")
+            absent = [by_shape["shapes"][key]["label"]
+                      for key in by_shape["absent_shapes"]]
+            thin = [f"{by_shape['shapes'][t['shape']]['label']} "
+                    f"({t['count']})"
+                    for t in by_shape["thin_shapes"]]
+            if absent:
+                L.append("Absent — no accuracy exists to report: "
+                         + ", ".join(absent) + ".")
+            if thin:
+                L.append("Thin — read the interval, not the "
+                         "percentage: " + ", ".join(thin) + ".")
+            if not absent and not thin:
+                L.append("Every shape carries enough questions "
+                         "for its accuracy row to mean something.")
+        L.append("")
     lengths = res.get("question_length_profile")
     if lengths:
         L.append("## Question-length profile\n")
@@ -4893,6 +5108,26 @@ def main():
               f"({shape['scalar_share']:.1%})"
               + (" — SCALAR-DOMINATED" if shape["scalar_dominated"]
                  else ""))
+    by_shape = res.get("accuracy_by_gold_answer_shape")
+    if by_shape and by_shape["total_questions"]:
+        scalar = by_shape["shapes"]["scalar"]
+        non_scalar = by_shape["non_scalar"]
+        scalar_text = (
+            f"scalar system_a {scalar['system_a_accuracy']:.1%} "
+            f"({scalar['system_a_correct']}/{scalar['n']}), "
+            f"system_b {scalar['system_b_accuracy']:.1%} "
+            f"({scalar['system_b_correct']}/{scalar['n']})"
+            if scalar["n"] else "no scalar gold answers")
+        non_scalar_text = (
+            f"non-scalar system_a "
+            f"{non_scalar['system_a_accuracy']:.1%} "
+            f"({non_scalar['system_a_correct']}/{non_scalar['n']}), "
+            f"system_b {non_scalar['system_b_accuracy']:.1%} "
+            f"({non_scalar['system_b_correct']}/{non_scalar['n']})"
+            if non_scalar["n"] else
+            "non-scalar unmeasured (0 non-scalar gold answers)")
+        print(f"accuracy by gold answer shape: {scalar_text}; "
+              f"{non_scalar_text}")
     per_construct = res.get("per_construct_accuracy")
     if per_construct and per_construct["total_questions"]:
         covered = [v for v in per_construct["constructs"].values()

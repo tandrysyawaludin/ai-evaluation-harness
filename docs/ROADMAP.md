@@ -158,7 +158,7 @@ commit with tests passing and the regression gate green.
       marginal (a perfect or always-wrong system) where kappa
       collapses and the both-wrong count is the readable number,
       in results.json and the report, with tests
-- [ ] Accuracy by gold answer shape: execution accuracy per system
+- [x] Accuracy by gold answer shape: execution accuracy per system
       on scalar vs single-row vs multi-row gold answers, so a
       system that only ever returns one number is visible where
       the shape profile only counted questions, in results.json
