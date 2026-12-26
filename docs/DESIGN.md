@@ -43,6 +43,18 @@ Principles:
   (JOIN questions, say) is visible there, absent constructs carry no
   accuracy at all rather than a misleading 0%, and the rows overlap
   because one question exercises several constructs at once.
+  Neither says what part of the schema the questions are about, so
+  the report also profiles schema coverage: every table and column
+  of the live schema (introspected, not copied) counted over the
+  gold SQL — qualified and aliased references resolved, `SELECT *`
+  expanded to the columns it returns, COUNT(*) counting the table
+  only, and references that cannot be attributed (ambiguous across
+  a join, or a column of a table the query never references) kept
+  unresolved rather than guessed. Absent tables and columns are
+  unmeasured parts of the schema: the current gold set never
+  touches positions at all, reaches securities only to count it,
+  and leaves 15 of the 26 columns unreferenced, so the headline
+  says nothing about answering over them.
   Construct coverage still does not say
   what result a system must return, so the report also profiles the
   gold answer shapes on the primary seed — empty, scalar, single-row

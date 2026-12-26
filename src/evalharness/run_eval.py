@@ -1523,6 +1523,366 @@ def build_per_construct_accuracy(gold, records_a, records_b,
     }
 
 
+# Keywords that are never table or column references. Column names in
+# the schema (name, side, status, ...) are deliberately absent: they
+# are exactly what schema coverage looks for.
+_SQL_KEYWORDS = frozenset("""
+    select from where join left right inner outer full cross on group
+    by having order limit offset distinct as and or not in is null
+    like between case when then else end union all intersect except
+    exists asc desc cast collate glob escape returning window over
+    partition rows range unbounded preceding following current row
+    """.split())
+
+
+def _schema_from_conn(conn):
+    """{table: [column, ...]} for the live database, in creation
+    order, read from sqlite_master / PRAGMA table_info so the
+    coverage profile follows the schema the gold SQL actually runs
+    against instead of a copy that can drift."""
+    schema = {}
+    tables = [row[0] for row in conn.execute(
+        "SELECT name FROM sqlite_master WHERE type = 'table' "
+        "AND name NOT LIKE 'sqlite_%' ORDER BY rowid")]
+    for table in tables:
+        quoted = '"' + table.replace('"', '""') + '"'
+        schema[table] = [row[1] for row in conn.execute(
+            f"PRAGMA table_info({quoted})")]
+    return schema
+
+
+def _sql_tokens(sql):
+    """Lowercased identifier / punctuation tokens of one statement.
+
+    String literals and comments are dropped, so a status value of
+    'orders' cannot register as a table reference; numeric literals
+    collapse to a single "0" token so `2 * price` still reads as
+    multiplication, not a wildcard;
+    quoted identifiers ("symbol", `symbol`, [symbol]) are kept,
+    unquoted, because they can be real references. Only the
+    punctuation schema detection needs (. * ( ) ,) is kept.
+    """
+    s = sql or ""
+    tokens = []
+    i, n = 0, len(s)
+    while i < n:
+        ch = s[i]
+        if ch == "'":
+            i += 1
+            while i < n:
+                if s[i] == "'":
+                    if i + 1 < n and s[i + 1] == "'":
+                        i += 2
+                        continue
+                    i += 1
+                    break
+                i += 1
+        elif s.startswith("--", i):
+            j = s.find("\n", i)
+            i = n if j == -1 else j
+        elif s.startswith("/*", i):
+            j = s.find("*/", i + 2)
+            i = n if j == -1 else j + 2
+        elif ch in '"`':
+            j = s.find(ch, i + 1)
+            j = n if j == -1 else j
+            tokens.append(s[i + 1:j].lower())
+            i = j + 1
+        elif ch == "[":
+            j = s.find("]", i + 1)
+            j = n if j == -1 else j
+            tokens.append(s[i + 1:j].lower())
+            i = j + 1
+        elif ch.isalpha() or ch == "_":
+            j = i + 1
+            while j < n and (s[j].isalnum() or s[j] == "_"):
+                j += 1
+            tokens.append(s[i:j].lower())
+            i = j
+        elif ch.isdigit():
+            j = i + 1
+            while j < n and (s[j].isdigit() or s[j] == "."):
+                j += 1
+            tokens.append("0")
+            i = j
+        else:
+            if ch in ".*(),":
+                tokens.append(ch)
+            i += 1
+    return tokens
+
+
+def detect_schema_references(sql, schema):
+    """Tables and columns one statement references, against `schema`
+    ({table: [column, ...]}, as from `_schema_from_conn`).
+
+    Table references come from FROM / JOIN factors (including a
+    comma-separated FROM list and tables inside subqueries), with
+    their aliases remembered. A qualified `alias.column` resolves
+    through that alias map; an unqualified column is attributed to
+    the one referenced table that has it, looking at the tables of
+    its own query level first so a subquery's columns are not made
+    ambiguous by an outer join. `SELECT *` / `alias.*`
+    expand to every column of the referenced table(s), but the `*`
+    in COUNT(*) counts rows, not columns, and the `*` in
+    `quantity * price` is multiplication — neither expands.
+    A bare or AS alias definition is not a column reference, and
+    neither is a function name.
+
+    References that cannot be attributed — a qualified name whose
+    table has no such column, an unqualified schema column none of
+    the referenced tables has, or a column several referenced tables
+    share (ambiguous SQL) — are returned as `unresolved` rather than
+    counted for a table they may not belong to. Tables and columns
+    come back in schema order, columns as "table.column".
+    """
+    tables_by_lower = {t.lower(): t for t in schema}
+    columns_by_lower = {t: {c.lower(): c for c in cols}
+                        for t, cols in schema.items()}
+    tokens = _sql_tokens(sql)
+    # Parenthesis depth per token, so an unqualified column inside a
+    # subquery is attributed to the subquery's own tables first:
+    # account_id in (SELECT account_id FROM positions) is positions',
+    # not ambiguous against an outer accounts join.
+    depths = []
+    depth = 0
+    for token in tokens:
+        if token == ")":
+            depth = max(0, depth - 1)
+        depths.append(depth)
+        if token == "(":
+            depth += 1
+
+    referenced = set()
+    referenced_by_depth = {}
+    aliases = {}
+    unresolved = []
+
+    def note_unresolved(name):
+        if name not in unresolved:
+            unresolved.append(name)
+
+    def parse_table_factor(i, depth):
+        """Parse the table factor starting at tokens[i]; return the
+        index just past it (past any alias)."""
+        if i >= len(tokens) or tokens[i] == "(":
+            return i
+        name = tokens[i]
+        if name in _SQL_KEYWORDS or name in ".*(),":
+            return i
+        table = tables_by_lower.get(name)
+        if table is None:
+            note_unresolved(name)
+        else:
+            referenced.add(table)
+            referenced_by_depth.setdefault(depth, set()).add(table)
+        i += 1
+        alias = None
+        if i + 1 < len(tokens) and tokens[i] == "as":
+            alias = tokens[i + 1]
+            i += 2
+        elif (i < len(tokens) and tokens[i] not in _SQL_KEYWORDS
+              and tokens[i] not in ".*(),"):
+            alias = tokens[i]
+            i += 1
+        if alias and table is not None:
+            aliases[alias] = table
+        return i
+
+    i = 0
+    while i < len(tokens):
+        if tokens[i] in ("from", "join"):
+            comma_list = tokens[i] == "from"
+            i = parse_table_factor(i + 1, depths[i])
+            while comma_list and i < len(tokens) and tokens[i] == ",":
+                i = parse_table_factor(i + 1, depths[i])
+        else:
+            i += 1
+
+    columns = set()
+    consumed = set()
+    for i, token in enumerate(tokens):
+        if i in consumed:
+            continue
+        prev = tokens[i - 1] if i else None
+        nxt = tokens[i + 1] if i + 1 < len(tokens) else None
+        if token == "*":
+            # A wildcard star follows SELECT / DISTINCT / a comma;
+            # any other star is COUNT(*), alias.* (handled at the
+            # qualifier) or multiplication.
+            if prev not in ("select", "distinct", ","):
+                continue
+            scoped = referenced_by_depth.get(depths[i]) or referenced
+            for table in scoped:
+                columns.update(f"{table}.{c}" for c in schema[table])
+            continue
+        if token in ".*(),":
+            continue
+        if nxt == ".":
+            # Qualified reference: alias.column, table.column, alias.*
+            member = tokens[i + 2] if i + 2 < len(tokens) else None
+            consumed.update((i + 1, i + 2))
+            table = aliases.get(token) or tables_by_lower.get(token)
+            if table is None:
+                note_unresolved(f"{token}.{member}")
+            elif member == "*":
+                referenced.add(table)
+                columns.update(f"{table}.{c}" for c in schema[table])
+            elif member in columns_by_lower[table]:
+                referenced.add(table)
+                columns.add(f"{table}.{columns_by_lower[table][member]}")
+            else:
+                note_unresolved(f"{token}.{member}")
+            continue
+        if token == "as":
+            consumed.add(i + 1)  # the alias being defined
+            continue
+        if nxt == "(":
+            continue  # function name
+        if token in _SQL_KEYWORDS or token in aliases:
+            continue
+        if token in tables_by_lower:
+            continue  # the table name itself, already counted
+        if prev == ")" or (
+                prev is not None and prev not in _SQL_KEYWORDS
+                and prev not in ".*(),"):
+            # Bare alias definition: SELECT symbol sym. A preceding
+            # "*" is multiplication (quantity * price), not an alias
+            # position, so it is deliberately not in this list.
+            continue
+        scoped = referenced_by_depth.get(depths[i], set())
+        owners = [t for t in scoped
+                  if token in columns_by_lower[t]]
+        if not owners:
+            # No owner at this depth: a correlated reference to an
+            # outer query's table, or a column of a table the
+            # statement never references (unresolved below).
+            owners = [t for t in referenced
+                      if token in columns_by_lower[t]]
+        if len(owners) == 1:
+            table = owners[0]
+            columns.add(f"{table}.{columns_by_lower[table][token]}")
+        elif len(owners) > 1:
+            note_unresolved(token)  # ambiguous across joined tables
+        elif any(token in cols for cols in columns_by_lower.values()):
+            note_unresolved(token)  # a schema column, but not here
+        # Anything else is an output alias or unknown name: not a
+        # schema reference either way.
+    return {
+        "tables": [t for t in schema if t in referenced],
+        "columns": [f"{t}.{c}" for t in schema for c in schema[t]
+                    if f"{t}.{c}" in columns],
+        "unresolved": unresolved,
+    }
+
+
+def _coverage_status(count, thin_threshold):
+    if count == 0:
+        return "absent"
+    if count < thin_threshold:
+        return "thin"
+    return "covered"
+
+
+def build_gold_schema_coverage(conn, gold, thin_threshold=3):
+    """Which tables and columns the gold SQL references, and which
+    schema elements it never touches.
+
+    Construct coverage says what SQL a system must write; it does
+    not say what part of the schema the questions are about. A gold
+    set that only ever reads one table measures nothing about the
+    rest of the schema — a system can score perfectly here and
+    still be unable to answer a question over the untouched table
+    or column. The schema is introspected from the live database
+    (`_schema_from_conn`) and each gold statement's references are
+    resolved against it (`detect_schema_references`): absent (no
+    question references it — unmeasured), thin (fewer than
+    `thin_threshold` questions), or covered, with the same status
+    vocabulary as construct coverage. Tables and columns keep
+    schema order so the report reads like the schema; the
+    per-question reference list is kept so any count can be audited
+    back to the questions behind it, unresolved references included.
+    Under `--category` the profile describes the filtered subset
+    actually run.
+    """
+    schema = _schema_from_conn(conn)
+    table_counts = Counter()
+    column_counts = Counter()
+    table_categories = {t: set() for t in schema}
+    column_categories = {f"{t}.{c}": set()
+                         for t in schema for c in schema[t]}
+    questions = []
+    for item in gold:
+        refs = detect_schema_references(item.get("gold_sql", ""), schema)
+        questions.append({
+            "id": item["id"],
+            "category": item["category"],
+            "difficulty": item.get("difficulty"),
+            "tables": refs["tables"],
+            "columns": refs["columns"],
+            "unresolved_references": refs["unresolved"],
+        })
+        for table in refs["tables"]:
+            table_counts[table] += 1
+            table_categories[table].add(item["category"])
+        for column in refs["columns"]:
+            column_counts[column] += 1
+            column_categories[column].add(item["category"])
+    total = len(gold)
+    tables = {}
+    for table, cols in schema.items():
+        count = table_counts[table]
+        columns = {}
+        for col in cols:
+            key = f"{table}.{col}"
+            col_count = column_counts[key]
+            columns[col] = {
+                "count": col_count,
+                "share": col_count / total if total else 0.0,
+                "categories": sorted(column_categories[key]),
+                "status": _coverage_status(col_count, thin_threshold),
+            }
+        tables[table] = {
+            "count": count,
+            "share": count / total if total else 0.0,
+            "categories": sorted(table_categories[table]),
+            "status": _coverage_status(count, thin_threshold),
+            "column_count": len(cols),
+            "covered_column_count": sum(
+                1 for v in columns.values() if v["status"] == "covered"),
+            "absent_columns": [c for c, v in columns.items()
+                               if v["status"] == "absent"],
+            "thin_columns": [{"column": c, "count": v["count"]}
+                             for c, v in columns.items()
+                             if v["status"] == "thin"],
+            "columns": columns,
+        }
+    all_columns = [(f"{t}.{c}", tables[t]["columns"][c])
+                   for t in schema for c in schema[t]]
+    return {
+        "thin_threshold": thin_threshold,
+        "total_questions": total,
+        "table_count": len(schema),
+        "column_count": len(all_columns),
+        "covered_table_count": sum(
+            1 for v in tables.values() if v["status"] == "covered"),
+        "covered_column_count": sum(
+            1 for _key, v in all_columns if v["status"] == "covered"),
+        "absent_tables": [t for t, v in tables.items()
+                          if v["status"] == "absent"],
+        "thin_tables": [{"table": t, "count": v["count"]}
+                        for t, v in tables.items()
+                        if v["status"] == "thin"],
+        "absent_columns": [key for key, v in all_columns
+                           if v["status"] == "absent"],
+        "thin_columns": [{"column": key, "count": v["count"]}
+                         for key, v in all_columns
+                         if v["status"] == "thin"],
+        "tables": tables,
+        "questions": questions,
+    }
+
+
 # Gold answer shapes, in report order. The shapes are mutually
 # exclusive: a scalar is not also counted as single-row, so the four
 # counts always sum to the gold-set size.
@@ -2897,6 +3257,7 @@ def _run_single_seed(runs, seed, gold, calibrate_judge=True):
         "per_construct_accuracy": build_per_construct_accuracy(
             gold, per_system["system_a"]["records"],
             per_system["system_b"]["records"]),
+        "gold_schema_coverage": build_gold_schema_coverage(conn, gold),
         "gold_answer_shape": gold_answer_shape,
         "accuracy_by_gold_answer_shape": accuracy_by_shape,
         "question_length_profile": build_question_length_profile(gold),
@@ -4187,6 +4548,80 @@ def render_report(res, failures_csv=None, repo_root=ROOT):
                 L.append("Every construct carries enough questions "
                          "for its accuracy row to mean something.")
         L.append("")
+    schema_cov = res.get("gold_schema_coverage")
+    if schema_cov:
+        L.append("## Gold schema coverage\n")
+        L.append("Construct coverage says what SQL a system must "
+                 "write; this says what part of the schema the "
+                 "questions are about. Each table and column of the "
+                 "live schema is counted over the gold SQL: "
+                 "**absent** means no gold query references it, so "
+                 "the headline accuracy measures nothing about "
+                 "answering over it; **thin** (fewer than "
+                 f"{schema_cov['thin_threshold']} questions) means "
+                 "a reading on it would rest on too little. "
+                 "`SELECT *` counts every column it returns; "
+                 "COUNT(*) counts the table only. Growing the gold "
+                 "set should start with the absent tables and "
+                 "columns.\n")
+        if schema_cov["total_questions"] == 0:
+            L.append("No gold questions — no table or column is "
+                     "exercised.")
+        else:
+            L.append("| Table | Questions | Share | Columns covered "
+                     "| Status |")
+            L.append("|---|---|---|---|---|")
+            for table, v in schema_cov["tables"].items():
+                flag = " ⚠" if v["status"] != "covered" else ""
+                L.append(f"| {table} | {v['count']} | "
+                         f"{v['share']:.1%} | "
+                         f"{v['covered_column_count']}/"
+                         f"{v['column_count']} | "
+                         f"{v['status']}{flag} |")
+            L.append("")
+            L.append("| Column | Questions | Share | Status |")
+            L.append("|---|---|---|---|")
+            for table, v in schema_cov["tables"].items():
+                for col, cv in v["columns"].items():
+                    flag = " ⚠" if cv["status"] != "covered" else ""
+                    L.append(f"| {table}.{col} | {cv['count']} | "
+                             f"{cv['share']:.1%} | "
+                             f"{cv['status']}{flag} |")
+            L.append("")
+            L.append(f"{schema_cov['covered_table_count']} of "
+                     f"{schema_cov['table_count']} tables and "
+                     f"{schema_cov['covered_column_count']} of "
+                     f"{schema_cov['column_count']} columns are "
+                     f"covered by at least "
+                     f"{schema_cov['thin_threshold']} of the "
+                     f"{schema_cov['total_questions']} gold "
+                     f"questions.")
+            if schema_cov["absent_tables"]:
+                L.append("Absent tables — unmeasured by this gold "
+                         "set: "
+                         + ", ".join(schema_cov["absent_tables"])
+                         + ".")
+            thin_tables = [f"{t['table']} ({t['count']})"
+                           for t in schema_cov["thin_tables"]]
+            if thin_tables:
+                L.append("Thin tables: " + ", ".join(thin_tables)
+                         + ".")
+            if schema_cov["absent_columns"]:
+                L.append("Absent columns: "
+                         + ", ".join(schema_cov["absent_columns"])
+                         + ".")
+            thin_columns = [f"{t['column']} ({t['count']})"
+                            for t in schema_cov["thin_columns"]]
+            if thin_columns:
+                L.append("Thin columns: " + ", ".join(thin_columns)
+                         + ".")
+            if not (schema_cov["absent_tables"]
+                    or schema_cov["thin_tables"]
+                    or schema_cov["absent_columns"]
+                    or schema_cov["thin_columns"]):
+                L.append("Every table and column is exercised — no "
+                         "part of the schema is unmeasured.")
+        L.append("")
     shape = res.get("gold_answer_shape")
     if shape:
         L.append("## Gold answer-shape profile\n")
@@ -5142,6 +5577,18 @@ def main():
                  f"{weakest['system_a_accuracy']:.1%} "
                  f"({weakest['system_a_correct']}/{weakest['n']})"
                  if weakest else ""))
+    schema_cov = res.get("gold_schema_coverage")
+    if schema_cov and schema_cov["total_questions"]:
+        print(f"gold schema coverage: "
+              f"{schema_cov['covered_table_count']}/"
+              f"{schema_cov['table_count']} tables and "
+              f"{schema_cov['covered_column_count']}/"
+              f"{schema_cov['column_count']} columns covered"
+              + (f"; absent tables: "
+                 f"{', '.join(schema_cov['absent_tables'])}"
+                 if schema_cov["absent_tables"] else "")
+              + f"; {len(schema_cov['absent_columns'])} absent "
+              f"column(s)")
     cand_delta = res.get("candidate_complexity_delta")
     if cand_delta and cand_delta["total_questions"]:
         parts = []

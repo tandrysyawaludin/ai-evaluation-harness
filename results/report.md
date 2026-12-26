@@ -1,6 +1,6 @@
 # Evaluation Report — Brokerage Text-to-SQL Agent
 
-Provenance: gold set `data/gold.jsonl` SHA-256 `e383917514ff10694b673f614d892910917f107176e181c710611bc8b9cc8ea1` · harness commit `4126d5293d04e20c2a552790cb0fb17087ccca50` — ⚠ working tree had uncommitted changes
+Provenance: gold set `data/gold.jsonl` SHA-256 `e383917514ff10694b673f614d892910917f107176e181c710611bc8b9cc8ea1` · harness commit `38743f9cddfb602211f4ae830f5bc05ca3971e6d` — ⚠ working tree had uncommitted changes
 
 Gold set: **65 questions** · DB seed: 42 · Runs per system: 3
 
@@ -212,13 +212,13 @@ Reading: a question degenerate under every seed needs fixing in the gold set or 
 
 | System | Mean | Mean 95% bootstrap CI | p95 | p99 | Max |
 |---|---|---|---|---|---|
-| system_a | 0.03 ms | [0.01, 0.07] ms | 0.01 ms | 1.06 ms | 1.06 ms |
-| system_b | 0.01 ms | [0.01, 0.01] ms | 0.02 ms | 0.04 ms | 0.04 ms |
+| system_a | 0.03 ms | [0.01, 0.08] ms | 0.02 ms | 1.09 ms | 1.09 ms |
+| system_b | 0.01 ms | [0.01, 0.01] ms | 0.02 ms | 0.05 ms | 0.05 ms |
 
 The p99 and maximum are the tail profile: p95 covers the slowest 5% of questions, p99 the slowest 1%, and the maximum is the single slowest question, so a good mean cannot hide a bad tail. The slowest questions behind each tail:
 
-- system_a slowest: q001 (count_total, easy, 1.06 ms), q002 (count_total, easy, 0.02 ms), q006 (count_by_side, easy, 0.02 ms), q043 (sum_value_by_side, easy, 0.01 ms), q003 (count_total, easy, 0.01 ms).
-- system_b slowest: q001 (count_total, easy, 0.04 ms), q023 (sum_value_by_symbol, hard, 0.03 ms), q044 (sum_value_by_side, easy, 0.03 ms), q058 (count_by_date_range, easy, 0.02 ms), q020 (sum_value_by_symbol, hard, 0.02 ms).
+- system_a slowest: q001 (count_total, easy, 1.09 ms), q002 (count_total, easy, 0.02 ms), q006 (count_by_side, easy, 0.02 ms), q043 (sum_value_by_side, easy, 0.02 ms), q005 (count_by_side, easy, 0.01 ms).
+- system_b slowest: q054 (sum_quantity_filled_by_symbol, hard, 0.05 ms), q001 (count_total, easy, 0.04 ms), q007 (count_by_status, easy, 0.03 ms), q053 (sum_quantity_filled_by_symbol, hard, 0.02 ms), q049 (avg_quantity_by_side, easy, 0.02 ms).
 
 Latency by outcome — the same latencies split by whether the answer was correct, so slow failures and fast wrong answers are visible next to the tail. A positive difference means incorrect answers are slower than correct ones; "—" means that outcome never happened, so there is no latency for it (not a 0 ms latency).
 
@@ -530,6 +530,52 @@ Construct coverage above counts the questions exercising each construct; this sa
 
 Absent — no accuracy exists to report: HAVING, IN list, LIKE, IS NULL, CASE expression, subquery, UNION.
 Thin — read the interval, not the percentage: DISTINCT (2).
+
+## Gold schema coverage
+
+Construct coverage says what SQL a system must write; this says what part of the schema the questions are about. Each table and column of the live schema is counted over the gold SQL: **absent** means no gold query references it, so the headline accuracy measures nothing about answering over it; **thin** (fewer than 3 questions) means a reading on it would rest on too little. `SELECT *` counts every column it returns; COUNT(*) counts the table only. Growing the gold set should start with the absent tables and columns.
+
+| Table | Questions | Share | Columns covered | Status |
+|---|---|---|---|---|
+| clients | 7 | 10.8% | 2/4 | covered |
+| accounts | 7 | 10.8% | 2/5 | covered |
+| securities | 1 | 1.5% | 0/4 | thin ⚠ |
+| orders | 62 | 95.4% | 7/8 | covered |
+| positions | 0 | 0.0% | 0/5 | absent ⚠ |
+
+| Column | Questions | Share | Status |
+|---|---|---|---|
+| clients.client_id | 6 | 9.2% | covered |
+| clients.name | 0 | 0.0% | absent ⚠ |
+| clients.country | 6 | 9.2% | covered |
+| clients.segment | 0 | 0.0% | absent ⚠ |
+| accounts.account_id | 6 | 9.2% | covered |
+| accounts.client_id | 6 | 9.2% | covered |
+| accounts.account_type | 0 | 0.0% | absent ⚠ |
+| accounts.currency | 0 | 0.0% | absent ⚠ |
+| accounts.opened_year | 0 | 0.0% | absent ⚠ |
+| securities.symbol | 0 | 0.0% | absent ⚠ |
+| securities.name | 0 | 0.0% | absent ⚠ |
+| securities.asset_class | 0 | 0.0% | absent ⚠ |
+| securities.sector | 0 | 0.0% | absent ⚠ |
+| orders.order_id | 0 | 0.0% | absent ⚠ |
+| orders.account_id | 13 | 20.0% | covered |
+| orders.symbol | 29 | 44.6% | covered |
+| orders.side | 12 | 18.5% | covered |
+| orders.quantity | 29 | 44.6% | covered |
+| orders.price | 15 | 23.1% | covered |
+| orders.status | 6 | 9.2% | covered |
+| orders.order_date | 10 | 15.4% | covered |
+| positions.position_id | 0 | 0.0% | absent ⚠ |
+| positions.account_id | 0 | 0.0% | absent ⚠ |
+| positions.symbol | 0 | 0.0% | absent ⚠ |
+| positions.quantity | 0 | 0.0% | absent ⚠ |
+| positions.avg_cost | 0 | 0.0% | absent ⚠ |
+
+3 of 5 tables and 11 of 26 columns are covered by at least 3 of the 65 gold questions.
+Absent tables — unmeasured by this gold set: positions.
+Thin tables: securities (1).
+Absent columns: clients.name, clients.segment, accounts.account_type, accounts.currency, accounts.opened_year, securities.symbol, securities.name, securities.asset_class, securities.sector, orders.order_id, positions.position_id, positions.account_id, positions.symbol, positions.quantity, positions.avg_cost.
 
 ## Gold answer-shape profile
 

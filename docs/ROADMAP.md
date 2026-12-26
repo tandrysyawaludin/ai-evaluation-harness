@@ -163,7 +163,7 @@ commit with tests passing and the regression gate green.
       system that only ever returns one number is visible where
       the shape profile only counted questions, in results.json
       and the report, with tests
-- [ ] Gold schema coverage: which tables and columns the gold SQL
+- [x] Gold schema coverage: which tables and columns the gold SQL
       references, flagging schema elements no gold question
       exercises, in results.json and the report, with tests
 - [ ] Majority-vote accuracy across the repeated runs: per-system
